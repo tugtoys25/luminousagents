@@ -1,4 +1,5 @@
 import { Hono } from 'hono';
+import { withAds } from './ads/integration';
 import type { Env } from './env';
 import { loggerFor } from './lib/logger';
 import { toSafeErrorResponse } from './lib/errors';
@@ -366,7 +367,8 @@ app.onError((error, c) => {
 });
 
 export default {
-  fetch: (request: Request, env: Env, ctx: ExecutionContext) => app.fetch(request, withInlineQueue(env, ctx), ctx),
+  fetch: (request: Request, env: Env, ctx: ExecutionContext) =>
+    withAds(request, env, ctx, () => app.fetch(request, withInlineQueue(env, ctx), ctx)),
   queue: consumeNotifications,
   async scheduled(_controller: ScheduledController, rawEnv: Env, ctx: ExecutionContext) {
     const env = withInlineQueue(rawEnv, ctx);

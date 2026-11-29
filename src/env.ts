@@ -10,6 +10,10 @@ export interface Env {
   SUPER_API_CREDENTIAL_ID?: string;
   SUPER_API_SECRET?: string;
   DEPLOYMENT_ID?: string;
+  /** Partner Ads: all three together switch the integration on (set by the control plane for linked, approved sites). */
+  ADS_BASE_URL?: string;
+  ADS_INTEGRATION_ID?: string;
+  ADS_SECRET?: string;
   STORAGE_METERING_MODE?: string;
   TURNSTILE_SECRET_KEY?: string;
   TURNSTILE_SITE_KEY?: string;
