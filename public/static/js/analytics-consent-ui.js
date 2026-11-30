@@ -41,6 +41,11 @@
       });
     });
   }
+  // Other scripts that must wait for the choice (the Partner Ads script) read this.
+  function announce(accepted) {
+    window.lummetConsent = accepted ? 'granted' : 'denied';
+    document.dispatchEvent(new CustomEvent('lummet:consent', { detail: { analytics: accepted } }));
+  }
   function show(focus) {
     banner.hidden = false;
     if (focus) {
@@ -49,13 +54,16 @@
     }
   }
 
-  if (!read()) show(false);
+  const saved = read();
+  if (saved) announce(saved === 'accepted');
+  else show(false);
 
   banner.querySelectorAll('[data-consent]').forEach((button) =>
     button.addEventListener('click', () => {
       const accepted = button.dataset.consent === 'accept';
       store(accepted ? 'accepted' : 'rejected');
       banner.hidden = true;
+      announce(accepted);
       if (accepted) {
         if (ga) window['ga-disable-' + ga] = false;
         window.dispatchEvent(new CustomEvent('mayfair:analytics-consent', { detail: 'accepted' }));

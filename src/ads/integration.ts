@@ -3,20 +3,24 @@
 // The secret never reaches a browser. If lummet-ads is slow or down the visitor still reaches the page and the visit earns nothing.
 import type { Env } from '../env';
 import { ADS_SDK_JS } from './sdk';
+import {
+  allow,
+  callAds,
+  EVENT_RETRY,
+  networkHashes,
+  takeFailures,
+  tokenVisit,
+  type AdsConfig,
+  type Fetch,
+} from './protocol';
 
-const encoder = new TextEncoder();
 const MARK = /^(.*)\/~([0-9A-Za-z]{4,16})\/?$/;
 /** Signed-in and machine areas never carry the tracking script. */
 const PRIVATE_PATH = /^\/(?:api|dashboard|account)(?:\/|$)/;
-const CALL_TIMEOUT_MS = 2500;
+/** The site's cookie banner. When a page loads it, the tracking script waits for the visitor's choice. */
+const CONSENT_SCRIPT = '/static/js/analytics-consent-ui.js';
+const MINUTE = 60 * 1000;
 let lastBeat = 0;
-
-type Fetch = (input: string, init: RequestInit) => Promise<Response>;
-export interface AdsConfig {
-  id: string;
-  secret: string;
-  base: string;
-}
 
 export function adsConfig(env: Env): AdsConfig | null {
   const id = String(env.ADS_INTEGRATION_ID ?? '');
@@ -27,54 +31,6 @@ export function adsConfig(env: Env): AdsConfig | null {
     secret.length >= 32 &&
     /^https:\/\/[A-Za-z0-9.-]+(:\d+)?$/.test(base);
   return valid ? { id, secret, base } : null;
-}
-
-const hex = (buffer: ArrayBuffer) =>
-  Array.from(new Uint8Array(buffer), (b) => b.toString(16).padStart(2, '0')).join('');
-async function hmacHex(secret: string, message: string): Promise<string> {
-  const key = await crypto.subtle.importKey(
-    'raw',
-    encoder.encode(secret),
-    { name: 'HMAC', hash: 'SHA-256' },
-    false,
-    ['sign'],
-  );
-  return hex(await crypto.subtle.sign('HMAC', key, encoder.encode(message)));
-}
-
-/** Signed POST: `POST\nPATH\nTIMESTAMP_MS\nNONCE\nSHA256_HEX(BODY)`, HMAC-SHA256 with the key's secret. */
-export async function callAds(
-  cfg: AdsConfig,
-  path: string,
-  payload: unknown,
-  fetchImpl: Fetch = (i, n) => fetch(i, n),
-) {
-  const body = JSON.stringify(payload);
-  const timestamp = String(Date.now());
-  const nonce = crypto.randomUUID().replace(/-/g, '');
-  const bodyHash = hex(await crypto.subtle.digest('SHA-256', encoder.encode(body)));
-  const signature = await hmacHex(cfg.secret, `POST\n${path}\n${timestamp}\n${nonce}\n${bodyHash}`);
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), CALL_TIMEOUT_MS);
-  try {
-    const response = await fetchImpl(cfg.base + path, {
-      method: 'POST',
-      body,
-      signal: controller.signal,
-      headers: {
-        'content-type': 'application/json',
-        'X-Ads-Integration': cfg.id,
-        'X-Ads-Timestamp': timestamp,
-        'X-Ads-Nonce': nonce,
-        'X-Ads-Signature': signature,
-      },
-    });
-    return response.ok ? ((await response.json()) as Record<string, unknown>) : null;
-  } catch {
-    return null;
-  } finally {
-    clearTimeout(timer);
-  }
 }
 
 const whole = (value: unknown, max: number) =>
@@ -114,10 +70,81 @@ const safePath = (path: string) =>
   path.startsWith('/') && !path.startsWith('//') && !/[\\\s]/.test(path) ? path : '/';
 const redirect = (to: string) =>
   new Response(null, { status: 302, headers: { Location: to, 'cache-control': 'no-store' } });
-const dailyIpHash = async (cfg: AdsConfig, request: Request) => {
-  const ip = request.headers.get('CF-Connecting-IP');
-  return ip ? hmacHex(cfg.secret, `${ip}|${new Date().toISOString().slice(0, 10)}`) : '';
-};
+const refuse = (status: number, headers: Record<string, string> = {}) =>
+  new Response(null, { status, headers });
+
+/** Browser events. Only this site's own pages, only genuine visit tokens, and not too many. */
+async function collect(
+  request: Request,
+  cfg: AdsConfig,
+  ctx: ExecutionContext,
+  fetchImpl?: Fetch,
+): Promise<Response> {
+  if (request.method !== 'POST') return refuse(405, { Allow: 'POST' });
+  // A browser sends Origin (or Sec-Fetch-Site) on a POST; a request with neither is a script.
+  const origin = request.headers.get('Origin');
+  const sameSite =
+    origin && origin !== 'null'
+      ? hostOf(origin) === new URL(request.url).host
+      : request.headers.get('Sec-Fetch-Site') === 'same-origin';
+  if (!sameSite) return refuse(403);
+  const ip = request.headers.get('CF-Connecting-IP') ?? '';
+  const tooMany = () => refuse(429, { 'retry-after': '60' });
+  if (!allow(`addr:${ip || 'none'}`, 120, MINUTE)) return tooMany();
+  let body: { token?: unknown; event?: unknown; events?: unknown } | null = null;
+  try {
+    const text = await request.text();
+    body = text.length <= 2048 ? JSON.parse(text) : null;
+  } catch {
+    body = null;
+  }
+  const events = cleanEvents(body);
+  const token = body?.token;
+  if (!events || typeof token !== 'string') return refuse(400);
+  const visit = await tokenVisit(cfg, token);
+  if (!visit) return refuse(400); // forged, another site, or too old: lummet-ads is never called
+  if (!allow(`visit:${visit.visitId}`, 40, 10 * MINUTE)) return tooMany();
+  const payload = { token, events, ...(await networkHashes(cfg, ip)) };
+  ctx.waitUntil(callAds(cfg, '/v1/events', payload, fetchImpl, EVENT_RETRY));
+  return refuse(204, { 'cache-control': 'no-store' });
+}
+
+/** A tracking link: register the click, then send the visitor to the clean page. Clicks are not retried. */
+async function click(
+  request: Request,
+  cfg: AdsConfig,
+  url: URL,
+  prefix: string,
+  code: string,
+  fetchImpl?: Fetch,
+): Promise<Response> {
+  const cf = (request.cf ?? {}) as {
+    country?: string;
+    continent?: string;
+    asn?: number;
+    botManagement?: { score?: number; verifiedBot?: boolean };
+  };
+  const header = (name: string) => request.headers.get(name) ?? '';
+  const purpose = ['Sec-Purpose', 'Purpose', 'X-Purpose'].map(header).join(' ');
+  const payload = {
+    code,
+    country: cf.country || header('CF-IPCountry'),
+    continent: cf.continent ?? '',
+    ...(await networkHashes(cfg, header('CF-Connecting-IP'))),
+    ua: header('User-Agent').slice(0, 300),
+    referrer: header('Referer').slice(0, 300),
+    asn: cf.asn ?? null,
+    bot_score: cf.botManagement?.score ?? null,
+    verified_bot: cf.botManagement?.verifiedBot === true,
+    prefetch: /prefetch|prerender/i.test(purpose) || header('X-Moz') === 'prefetch',
+  };
+  const answer = await callAds(cfg, '/v1/clicks', payload, fetchImpl);
+  if (answer?.eligible === true && typeof answer.token === 'string') {
+    const to = safePath(String(answer.destination ?? '/'));
+    return redirect(`${url.origin}${to}?_lv=${encodeURIComponent(answer.token)}`);
+  }
+  return redirect(`${url.origin}${safePath(prefix || '/')}`);
+}
 
 /** Answers tracking links, /ads/sdk.js and /ads/collect. Returns null for every other request. */
 export async function adsFront(
@@ -129,20 +156,12 @@ export async function adsFront(
   const cfg = adsConfig(env);
   if (!cfg) return null;
   const url = new URL(request.url);
-  if (Date.now() - lastBeat > 3600000) {
+  if (Date.now() - lastBeat > 60 * MINUTE) {
     lastBeat = Date.now();
-    ctx.waitUntil(
-      callAds(
-        cfg,
-        '/v1/heartbeat',
-        {
-          template_version: String(
-            env.DEPLOYMENT_ID ? `bk-deploy-${env.DEPLOYMENT_ID}` : 'bk',
-          ).slice(0, 40),
-        },
-        fetchImpl,
-      ),
-    );
+    const version = env.DEPLOYMENT_ID ? `bk-deploy-${env.DEPLOYMENT_ID}` : 'bk';
+    const beat = { template_version: version.slice(0, 40), ...takeFailures() };
+    const retry = { attempts: 2, delaysMs: [1000] };
+    ctx.waitUntil(callAds(cfg, '/v1/heartbeat', beat, fetchImpl, retry));
   }
   if (url.pathname === '/ads/sdk.js' && request.method === 'GET')
     return new Response(ADS_SDK_JS, {
@@ -151,87 +170,26 @@ export async function adsFront(
         'cache-control': 'public, max-age=3600',
       },
     });
-
-  if (url.pathname === '/ads/collect') {
-    if (request.method !== 'POST')
-      return new Response(null, { status: 405, headers: { Allow: 'POST' } });
-    const origin = request.headers.get('Origin');
-    if (origin && origin !== 'null' && hostOf(origin) !== url.host)
-      return new Response(null, { status: 403 });
-    let body: { token?: unknown; event?: unknown; events?: unknown } | null = null;
-    try {
-      const text = await request.text();
-      body = text.length <= 2048 ? JSON.parse(text) : null;
-    } catch {
-      body = null;
-    }
-    const events = cleanEvents(body);
-    if (!events || typeof body?.token !== 'string' || body.token.length > 400)
-      return new Response(null, { status: 400 });
-    ctx.waitUntil(
-      callAds(
-        cfg,
-        '/v1/events',
-        { token: body.token, events, ip_hash: await dailyIpHash(cfg, request) },
-        fetchImpl,
-      ),
-    );
-    return new Response(null, { status: 204, headers: { 'cache-control': 'no-store' } });
-  }
-
+  if (url.pathname === '/ads/collect') return collect(request, cfg, ctx, fetchImpl);
   const match =
     request.method === 'GET' || request.method === 'HEAD' ? MARK.exec(url.pathname) : null;
   if (!match) return null;
-  const cf = (request.cf ?? {}) as {
-    country?: string;
-    continent?: string;
-    asn?: number;
-    botManagement?: { score?: number; verifiedBot?: boolean };
-  };
-  const purpose = ['Sec-Purpose', 'Purpose', 'X-Purpose']
-    .map((name) => request.headers.get(name) ?? '')
-    .join(' ');
-  const answer = await callAds(
-    cfg,
-    '/v1/clicks',
-    {
-      code: match[2],
-      country: cf.country || request.headers.get('CF-IPCountry') || '',
-      continent: cf.continent ?? '',
-      ip_hash: await dailyIpHash(cfg, request),
-      ua: (request.headers.get('User-Agent') ?? '').slice(0, 300),
-      referrer: (request.headers.get('Referer') ?? '').slice(0, 300),
-      asn: cf.asn ?? null,
-      bot_score: cf.botManagement?.score ?? null,
-      verified_bot: cf.botManagement?.verifiedBot === true,
-      prefetch: /prefetch|prerender/i.test(purpose) || request.headers.get('X-Moz') === 'prefetch',
-    },
-    fetchImpl,
-  );
-  if (answer?.eligible === true && typeof answer.token === 'string')
-    return redirect(
-      `${url.origin}${safePath(String(answer.destination ?? '/'))}?_lv=${encodeURIComponent(answer.token)}`,
-    );
-  return redirect(`${url.origin}${safePath(match[1] || '/')}`);
+  return click(request, cfg, url, match[1] ?? '', match[2] ?? '', fetchImpl);
 }
 
 /** Adds the script tag to public HTML pages. */
 export async function adsInject(request: Request, env: Env, response: Response): Promise<Response> {
   if (!adsConfig(env) || request.method !== 'GET' || response.status !== 200) return response;
-  if (
-    !/text\/html/i.test(response.headers.get('content-type') ?? '') ||
-    PRIVATE_PATH.test(new URL(request.url).pathname)
-  )
-    return response;
+  const isHtml = /text\/html/i.test(response.headers.get('content-type') ?? '');
+  if (!isHtml || PRIVATE_PATH.test(new URL(request.url).pathname)) return response;
   const text = await response.text();
   const end = text.lastIndexOf('</body>');
   const headers = new Headers(response.headers);
   headers.delete('content-length');
   headers.delete('content-encoding');
-  const body =
-    end === -1
-      ? text
-      : `${text.slice(0, end)}<script src="/ads/sdk.js" defer></script>${text.slice(end)}`;
+  const gate = text.includes(CONSENT_SCRIPT) ? ' data-consent="required"' : '';
+  const tag = `<script src="/ads/sdk.js" defer${gate}></script>`;
+  const body = end === -1 ? text : `${text.slice(0, end)}${tag}${text.slice(end)}`;
   return new Response(body, { status: response.status, statusText: response.statusText, headers });
 }
 
