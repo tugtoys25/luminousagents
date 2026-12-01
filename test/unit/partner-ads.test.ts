@@ -58,6 +58,21 @@ describe('partner ads (brokerage line)', () => {
     expect(hostile?.headers.get('Location')).toBe('https://site.example/?_lv=t');
   });
 
+  it('forwards the address on the click call only, and not when the site turns it off', async () => {
+    const seen: string[] = [];
+    const spy = (body: unknown) => async (_url: unknown, init?: RequestInit) => {
+      seen.push(String(init?.body ?? ''));
+      return new Response(JSON.stringify(body));
+    };
+    const req = () =>
+      new Request('https://site.example/~abcd1', { headers: { 'CF-Connecting-IP': '203.0.113.9' } });
+    await adsFront(req(), on, ctx, spy({ eligible: false }));
+    expect(JSON.parse(seen[0]).ip).toBe('203.0.113.9');
+    await adsFront(req(), { ...on, ADS_FORWARD_IP: 'off' } as unknown as Env, ctx, spy({ eligible: false }));
+    expect(JSON.parse(seen[1]).ip).toBeUndefined();
+    expect(seen[1]).not.toContain('203.0.113.9');
+  });
+
   it('accepts only same-site messages that carry a genuine token', async () => {
     const post = async (value: string, headers: Record<string, string>, t = 'load') => {
       const body = JSON.stringify({ token: value, events: [{ t }] });

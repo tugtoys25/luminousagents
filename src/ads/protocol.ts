@@ -4,6 +4,11 @@ export interface AdsConfig {
   id: string;
   secret: string;
   base: string;
+  /**
+   * Send the visitor address on the click call, for ONE lookup by lummet-ads (VPN / proxy detection); it is never stored there.
+   * Off when the site sets ADS_FORWARD_IP to "off".
+   */
+  forwardIp?: boolean;
 }
 export type Fetch = (input: string, init: RequestInit) => Promise<Response>;
 export interface CallOptions {
