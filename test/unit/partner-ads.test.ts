@@ -67,9 +67,9 @@ describe('partner ads (brokerage line)', () => {
     const req = () =>
       new Request('https://site.example/~abcd1', { headers: { 'CF-Connecting-IP': '203.0.113.9' } });
     await adsFront(req(), on, ctx, spy({ eligible: false }));
-    expect(JSON.parse(seen[0]).ip).toBe('203.0.113.9');
+    expect(JSON.parse(seen[0] ?? '{}').ip).toBe('203.0.113.9');
     await adsFront(req(), { ...on, ADS_FORWARD_IP: 'off' } as unknown as Env, ctx, spy({ eligible: false }));
-    expect(JSON.parse(seen[1]).ip).toBeUndefined();
+    expect(JSON.parse(seen[1] ?? '{}').ip).toBeUndefined();
     expect(seen[1]).not.toContain('203.0.113.9');
   });
 
