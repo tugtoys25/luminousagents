@@ -30,7 +30,8 @@ export function adsConfig(env: Env): AdsConfig | null {
     /^[0-9a-f-]{36}$/.test(id) &&
     secret.length >= 32 &&
     /^https:\/\/[A-Za-z0-9.-]+(:\d+)?$/.test(base);
-  return valid ? { id, secret, base } : null;
+  const forwardIp = String((env as { ADS_FORWARD_IP?: string }).ADS_FORWARD_IP ?? '').toLowerCase() !== 'off';
+  return valid ? { id, secret, base, forwardIp } : null;
 }
 
 const whole = (value: unknown, max: number) =>
@@ -131,6 +132,9 @@ async function click(
     country: cf.country || header('CF-IPCountry'),
     continent: cf.continent ?? '',
     ...(await networkHashes(cfg, header('CF-Connecting-IP'))),
+    ...(cfg.forwardIp !== false && header('CF-Connecting-IP')
+      ? { ip: header('CF-Connecting-IP').slice(0, 45) }
+      : {}),
     ua: header('User-Agent').slice(0, 300),
     referrer: header('Referer').slice(0, 300),
     asn: cf.asn ?? null,
