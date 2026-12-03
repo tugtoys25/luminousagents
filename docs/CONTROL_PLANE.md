@@ -63,6 +63,8 @@ Set up once (GitHub environment `control-plane`): secret `LUMMET_STAFF_TOKEN` (r
 `LUMMET_CONTROL_PLANE_URL`. `tools/release/` is a copy kept in sync from the control plane repo
 (`node scripts/sync-release-tools.mjs --to <this repo>/tools/release`); do not edit it here.
 
+**Keep release migrations small and free of customer or brand data.** Provisioning applies every migration to a brand new D1 database, and D1 resets the isolate ("exceeded its memory limit") on very large migrations, which leaves the site stuck in provisioning. Migration 0011 therefore carries ten small generic sample listings, never real data. See `docs/SAMPLE_CONTENT.md`.
+
 **Keep the migrations backward compatible.** A release's migrations run on every live site when it is rolled out, in order,
 once each. New tables and columns are fine; do not rename or drop anything the previous release still reads.
 

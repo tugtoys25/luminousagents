@@ -10,4 +10,4 @@ CREATE INDEX IF NOT EXISTS idx_documents_scan_job ON documents(scan_job_id);
 
 -- Hash of docs/nda-template-v1.md. This is a bootstrap draft and MUST receive legal approval before launch.
 INSERT OR IGNORE INTO nda_templates (id, name, version, r2_key, content_hash, status, created_by, created_at)
-VALUES ('10da0000-0000-4000-8000-000000000001', 'Mayfair NDA Acknowledgement', 1, NULL, '9de441dff22680a05463d5f6b8a251f3bc5ee11ea66aa2be96523aa7380a9fd7', 'active', NULL, '2026-10-09T00:00:00.000Z');
+VALUES ('10da0000-0000-4000-8000-000000000001', 'Sample NDA Acknowledgement', 1, NULL, '9de441dff22680a05463d5f6b8a251f3bc5ee11ea66aa2be96523aa7380a9fd7', 'active', NULL, '2026-10-09T00:00:00.000Z');

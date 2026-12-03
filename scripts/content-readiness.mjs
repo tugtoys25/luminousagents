@@ -15,11 +15,12 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parsePriceText } from '../src/lib/money.ts';
+import { migrationSql } from './lib/migration-sql.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const db = new DatabaseSync(':memory:');
 for (const f of readdirSync(join(root, 'migrations')).filter((n) => /^\d+.*\.sql$/.test(n)).sort())
-  db.exec(readFileSync(join(root, 'migrations', f), 'utf8'));
+  db.exec(migrationSql(root, f));
 
 const COPY_RISKS = [
   [/\bguarantee[sd]?\b/i, 'guarantee language'],

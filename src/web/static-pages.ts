@@ -8,14 +8,14 @@ export const STATIC_PAGES = [
     'Our Services',
     SITE_DESCRIPTION,
     'Specialist brokerage services',
-    'Casino sales, casino hotels, management, consulting, international brokerage and casino personnel, supported by a team with a combined 180 years of casino-industry experience. Scope and availability are confirmed individually.',
+    'Sample text: describe your services and your team here. Scope and availability are confirmed individually.',
   ],
   [
     '/about',
     'About Us',
     SITE_DESCRIPTION,
     'A personal approach to specialist brokerage',
-    'Luminous Agents opened its first London office in 1994 and now serves buyers and sellers of casino and casino-hotel assets worldwide. Our approach prioritises careful qualification, clear communication and appropriate handling of confidential information.',
+    'Sample text: tell visitors who you are, when you were founded and who you serve. Our approach prioritises careful qualification, clear communication and appropriate handling of confidential information.',
   ],
   [
     '/faq',

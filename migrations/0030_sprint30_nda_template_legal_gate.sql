@@ -3,5 +3,5 @@
 UPDATE nda_templates
 SET status = 'draft'
 WHERE r2_key IS NULL
-  AND name = 'Mayfair NDA Acknowledgement'
+  AND name = 'Sample NDA Acknowledgement'
   AND status = 'active';

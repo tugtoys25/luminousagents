@@ -16,6 +16,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { readFileSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { migrationSql } from './lib/migration-sql.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const { serializeOpportunity } = await import(pathToFileURL(join(root, 'src/domain/opportunities/serialize.ts')).href);
@@ -23,7 +24,7 @@ const { containsMoneyLike, parseAmount } = await import(pathToFileURL(join(root,
 
 const db = new DatabaseSync(':memory:');
 for (const name of readdirSync(join(root, 'migrations')).filter((n) => /^\d{4}_.*\.sql$/.test(n)).sort()) {
-  db.exec(readFileSync(join(root, 'migrations', name), 'utf8'));
+  db.exec(migrationSql(root, name));
 }
 const rows = db.prepare('SELECT * FROM opportunities').all();
 

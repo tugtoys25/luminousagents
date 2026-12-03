@@ -47,7 +47,7 @@ admin.get('/audit/export.csv', requireRole('admin', 'auditor', 'super_admin'), a
   c.header('Cache-Control', 'private, no-store');
   c.header('X-Content-Type-Options', 'nosniff');
   c.header('Content-Type', 'text/csv; charset=utf-8');
-  c.header('Content-Disposition', `attachment; filename="casinos-of-mayfair-audit-${new Date().toISOString().slice(0, 10)}.csv"`);
+  c.header('Content-Disposition', `attachment; filename="audit-log-${new Date().toISOString().slice(0, 10)}.csv"`);
   return c.body(csv);
 });
 

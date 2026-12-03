@@ -2,7 +2,12 @@ import { defineWorkersConfig, readD1Migrations } from '@cloudflare/vitest-pool-w
 import { configDefaults } from 'vitest/config';
 
 export default defineWorkersConfig(async () => {
-  const migrations = await readD1Migrations('migrations');
+  // Migration 0011 ships generic sample listings. These tests run over the 198 imported legacy listings, kept
+  // as a fixture in scripts/generated, so that fixture stands in for 0011, in the same position in the order.
+  const [seed] = await readD1Migrations('scripts/generated');
+  const migrations = (await readD1Migrations('migrations')).map((m) =>
+    m.name === '0011_seed_legacy_listings.sql' ? { ...m, queries: seed!.queries } : m,
+  );
   return {
     test: {
       include: ['test/**/*.test.ts'],

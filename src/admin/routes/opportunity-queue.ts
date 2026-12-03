@@ -121,7 +121,7 @@ admin.get('/opportunities/export.csv', requireRole('admin', 'super_admin'), asyn
   return new Response(csv, {
     headers: {
       'Content-Type': 'text/csv; charset=utf-8',
-      'Content-Disposition': `attachment; filename="casinos-of-mayfair-opportunities-${new Date().toISOString().slice(0,10)}.csv"`,
+      'Content-Disposition': `attachment; filename="opportunities-${new Date().toISOString().slice(0,10)}.csv"`,
       'Cache-Control': 'private, no-store',
       'X-Content-Type-Options': 'nosniff',
     },
