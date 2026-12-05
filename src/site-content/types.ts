@@ -1,4 +1,6 @@
 /** Shared types for the staff-managed site content system. */
+import type { RouteMap } from './routes';
+
 export type Value = string | boolean | number;
 export type Row = Record<string, Value>;
 
@@ -62,6 +64,8 @@ export interface SiteContent {
   navFooterExplore: NavItem[];
   navFooterInfo: NavItem[];
   homeSections: Row[];
+  /** Web address of each built-in page (built-in address unless staff changed it). */
+  routes: RouteMap;
   /** Collection keys the staff have customised (a collection not listed here is showing built-in content). */
   customised: string[];
 }

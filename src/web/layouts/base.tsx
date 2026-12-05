@@ -104,7 +104,7 @@ export function BaseLayout({
         {jsonLd.map((item) => (
           <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: ldJson(item) }} />
         ))}
-        {(canonicalPath === '/faq' || canonicalPath === '/') && content.faqs.length > 0 && (
+        {(canonicalPath === content.routes.faq || canonicalPath === '/') && content.faqs.length > 0 && (
           <script
             type="application/ld+json"
             dangerouslySetInnerHTML={{

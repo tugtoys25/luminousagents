@@ -11,6 +11,7 @@
   const urlNote = document.getElementById('pg-url-note');
   const viewLink = document.getElementById('pg-view');
   const slugInput = document.getElementById('pg-slug');
+  const pathField = document.getElementById('pg-path-field');
   let defaults = [];
   let customs = [];
   let tab = 'all';
@@ -136,6 +137,8 @@
     form.elements.seoTitle.value = rec?.seoTitle || '';
     form.elements.seoDescription.value = rec?.seoDescription || '';
     form.elements.status.value = rec ? rec.status : builtin ? 'published' : 'draft';
+    form.elements.path.value = rec?.path || '';
+    pathField.hidden = builtin;
     slugInput.value = row ? row.key : '';
     slugInput.readOnly = Boolean(builtin || rec);
     slugInput.hidden = true;
@@ -149,7 +152,7 @@
       urlNote.textContent = 'Built-in page: the address stays the same, only the text changes.';
     } else if (rec) {
       urlBox.textContent = row.path;
-      urlNote.textContent = 'The address of a saved page does not change.';
+      urlNote.textContent = 'The /pages/ address stays the same. You can add or change an own web address below.';
     } else {
       slugInput.hidden = false;
       slugInput.readOnly = false;
@@ -169,6 +172,9 @@
     if (editing || slugInput.readOnly) return;
     slugInput.value = slugify(form.elements.title.value);
     urlBox.textContent = `/pages/${slugInput.value || '…'}`;
+  });
+  form.elements.path.addEventListener('input', () => {
+    if (form.elements.path.value.trim()) urlBox.textContent = form.elements.path.value.trim();
   });
   slugInput.addEventListener('input', () => {
     urlBox.textContent = `/pages/${slugInput.value || '…'}`;

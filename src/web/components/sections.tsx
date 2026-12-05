@@ -5,6 +5,7 @@ import { socialRowHtml } from '../branding';
 import { safeUrl } from '../../site-content/fields';
 import type { SiteContent } from '../../site-content/types';
 import { text } from './escape';
+import { routeHref } from '../../site-content/routes';
 
 type Content = { content: SiteContent };
 
@@ -190,8 +191,8 @@ export function FaqSection({ content }: Content) {
         </div>
         <FaqList content={content} />
         <p class="faq-more">
-          {text(c, 'faqMore')} <a href="/faq">{text(c, 'faqMoreLinkA')}</a> or{' '}
-          <a href="/contact">{text(c, 'faqMoreLinkB')}</a>.
+          {text(c, 'faqMore')} <a href={routeHref(content.routes, 'faq')}>{text(c, 'faqMoreLinkA')}</a> or{' '}
+          <a href={routeHref(content.routes, 'contact')}>{text(c, 'faqMoreLinkB')}</a>.
         </p>
       </div>
     </section>

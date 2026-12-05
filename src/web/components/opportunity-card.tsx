@@ -14,11 +14,13 @@ interface CardProps {
   item: PublicOpportunity;
   /** "archive" cards describe past opportunities and do not link to a detail page. */
   variant?: 'live' | 'archive';
+  /** Address prefix of the opportunity pages (staff can change it); the built-in prefix when omitted. */
+  detailBase?: string;
 }
 
-export function OpportunityCard({ item, variant = 'live' }: CardProps) {
+export function OpportunityCard({ item, variant = 'live', detailBase = '/opportunities' }: CardProps) {
   const archive = variant === 'archive';
-  const href = `/opportunities/${encodeURIComponent(item.slug)}`;
+  const href = `${detailBase}/${encodeURIComponent(item.slug)}`;
   const flag = archive ? 'Past opportunity' : item.labels[0];
   const media = (
     <>

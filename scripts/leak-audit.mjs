@@ -13,7 +13,7 @@
  * sitemap and export output still need their own checks in staging (see docs/history/SPRINT_32_COMPLETION.md).
  */
 import { DatabaseSync } from 'node:sqlite';
-import { readFileSync, readdirSync } from 'node:fs';
+import { readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { migrationSql } from './lib/migration-sql.mjs';

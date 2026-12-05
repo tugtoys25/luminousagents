@@ -1,4 +1,5 @@
 import { validateRow } from './fields';
+import { normalizePath, ROUTE_DEFS, validateRouteRow } from './routes';
 import type { CollectionDef, Row } from './types';
 
 const ANCHOR = /^[a-z0-9][a-z0-9-]{0,39}$/;
@@ -15,6 +16,11 @@ export function validateItem(def: CollectionDef, input: unknown): { ok: true; da
     if (data['type'] === 'custom' && !data['heading'] && !data['body'] && !data['cards'] && !data['imageUrl'])
       errors.push('A custom section needs a heading, text, cards or an image.');
     if (data['layout'] === 'cards' && data['type'] === 'custom' && !data['cards']) errors.push('Cards layout needs at least one card line.');
+  }
+  if (def.key === 'routes') {
+    errors.push(...validateRouteRow(data));
+    // Store each address in its clean form; an empty value keeps the built-in address.
+    if (!errors.length) for (const route of ROUTE_DEFS) data[route.key] = normalizePath(data[route.key]) ?? '';
   }
   return errors.length ? { ok: false, errors } : { ok: true, data };
 }

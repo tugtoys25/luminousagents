@@ -9,6 +9,7 @@ import {
 } from '../../seller/schema';
 import type { PublicApp } from './public-shared';
 import { SITE_URL } from './public-shared';
+import { routeHref } from '../../site-content/routes';
 
 const ROLES: Array<[string, string]> = [
   ['OWNER', 'Owner'],
@@ -97,7 +98,7 @@ publicSell.get('/sell-a-casino', async (c) => {
       content={c.get('content')}
       title="Sell a Casino or Casino-Hotel | Luminous Agents"
       description="Confidential enquiries from owners and authorised representatives of casinos, casino-hotels and related hospitality assets."
-      canonicalPath="/sell-a-casino"
+      canonicalPath={routeHref(c.get('content').routes, 'sell')}
     >
       <section class="page-hero">
         <div class="container">

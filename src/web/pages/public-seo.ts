@@ -5,6 +5,8 @@ import { STATIC_PAGES, staticPageSlug } from '../static-pages';
 import { findPublicListingImage, loadSitemapData } from '../public-listings-repo';
 import type { PublicApp } from './public-shared';
 import { SITE_URL } from './public-shared';
+import { effectivePath, routeHref } from '../../site-content/routes';
+import { currentRouteMap } from '../route-rewrite';
 
 const publicPages = new Hono<PublicApp>();
 
@@ -72,15 +74,16 @@ publicPages.get('/robots.txt', (c) => {
 
 publicPages.get('/sitemap.xml', async (c) => {
   const baseUrl = siteOrigin(c);
+  const routes = await currentRouteMap(c.env);
   const entries: { path: string; lastmod?: string; priority?: string }[] = [
     { path: '/', priority: '1.0' },
-    { path: '/casinos-for-sale', priority: '0.9' },
-    { path: '/casino-hotels', priority: '0.8' },
-    { path: '/archive', priority: '0.5' },
-    { path: '/services', priority: '0.8' },
-    { path: '/about', priority: '0.7' },
-    { path: '/faq', priority: '0.6' },
-    { path: '/contact', priority: '0.8' },
+    { path: routes.listings, priority: '0.9' },
+    { path: routes.hotels, priority: '0.8' },
+    { path: routes.archive, priority: '0.5' },
+    { path: routes.services, priority: '0.8' },
+    { path: routes.about, priority: '0.7' },
+    { path: routes.faq, priority: '0.6' },
+    { path: routes.contact, priority: '0.8' },
     ...STATIC_PAGES.filter(([path]) => path.startsWith('/legal/')).map(([path]) => ({
       path,
       priority: '0.3',
@@ -97,11 +100,11 @@ publicPages.get('/sitemap.xml', async (c) => {
     for (const row of sitemap.pages) {
       const override = builtIn.get(row.slug);
       if (override) {
-        const entry = entries.find((item) => item.path === override);
+        const entry = entries.find((item) => item.path === effectivePath(routes, override));
         if (entry) entry.lastmod = isoDate(row.updatedAt);
       } else {
         entries.push({
-          path: `/pages/${encodeURIComponent(row.slug)}`,
+          path: row.path ?? `/pages/${encodeURIComponent(row.slug)}`,
           lastmod: isoDate(row.updatedAt),
           priority: '0.5',
         });
@@ -109,13 +112,13 @@ publicPages.get('/sitemap.xml', async (c) => {
     }
     for (const row of sitemap.countries)
       entries.push({
-        path: `/casinos-for-sale/${encodeURIComponent(slugify(row.country))}`,
+        path: routeHref(routes, 'listings', `/${encodeURIComponent(slugify(row.country))}`),
         lastmod: isoDate(row.updatedAt),
         priority: '0.7',
       });
     for (const row of sitemap.listings)
       entries.push({
-        path: `/opportunities/${encodeURIComponent(row.slug)}`,
+        path: routeHref(routes, 'detail', `/${encodeURIComponent(row.slug)}`),
         lastmod: isoDate(row.updatedAt),
         priority: '0.8',
       });

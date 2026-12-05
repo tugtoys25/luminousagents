@@ -6,6 +6,7 @@ import { ChairmanSection, ContactBand, FaqSection, ServicesSection, StatsBand, T
 import { CustomSection } from './custom-section';
 import { Hero } from './hero';
 import { text } from './escape';
+import { routeHref } from '../../site-content/routes';
 
 type Latest = ReturnType<typeof serializeOpportunity>[];
 interface Props {
@@ -25,7 +26,7 @@ function LatestSection({ content, latest }: { content: SiteContent; latest: Late
             {text(c, 'latestHeading') && <h2>{text(c, 'latestHeading')}</h2>}
           </div>
           {text(c, 'latestLink') && (
-            <a class="text-link" href="/casinos-for-sale">
+            <a class="text-link" href={routeHref(content.routes, 'listings')}>
               {text(c, 'latestLink')} <span aria-hidden="true">→</span>
             </a>
           )}
@@ -33,7 +34,7 @@ function LatestSection({ content, latest }: { content: SiteContent; latest: Late
         {latest.length ? (
           <div class="opportunity-grid opportunity-grid-wide">
             {latest.map((item) => (
-              <OpportunityCard item={item} />
+              <OpportunityCard item={item} detailBase={content.routes.detail} />
             ))}
           </div>
         ) : (
@@ -42,7 +43,7 @@ function LatestSection({ content, latest }: { content: SiteContent; latest: Late
             <h3>{text(c, 'emptyTitle')}</h3>
             <p>{text(c, 'emptyBody')}</p>
             {text(c, 'emptyButton') && (
-              <a class="button button-dark" href="/contact">
+              <a class="button button-dark" href={routeHref(content.routes, 'contact')}>
                 {text(c, 'emptyButton')}
               </a>
             )}
@@ -66,7 +67,7 @@ function ApproachSection({ content }: { content: SiteContent }) {
           {text(c, 'approachLead') && <p class="section-lead">{text(c, 'approachLead')}</p>}
           {text(c, 'approachBody') && <p>{text(c, 'approachBody')}</p>}
           {text(c, 'approachLink') && (
-            <a class="text-link" href="/services">
+            <a class="text-link" href={routeHref(content.routes, 'services')}>
               {text(c, 'approachLink')} <span aria-hidden="true">→</span>
             </a>
           )}
@@ -87,7 +88,7 @@ function CalloutSection({ content }: { content: SiteContent }) {
           {text(c, 'calloutBody') && <p>{text(c, 'calloutBody')}</p>}
         </div>
         {text(c, 'calloutButton') && (
-          <a class="button button-dark" href="/contact">
+          <a class="button button-dark" href={routeHref(content.routes, 'contact')}>
             {text(c, 'calloutButton')} <span aria-hidden="true">↗</span>
           </a>
         )}

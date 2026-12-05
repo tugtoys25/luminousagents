@@ -2,10 +2,10 @@
 export function findPublishedPage(
   db: D1Database,
   slug: string,
-): Promise<{ title: string; description: string; bodyMarkdown: string; seoTitle: string; seoDescription: string } | null> {
+): Promise<{ title: string; description: string; bodyMarkdown: string; seoTitle: string; seoDescription: string; path: string | null } | null> {
   return db
     .prepare(
-      "SELECT title,description,body_markdown AS bodyMarkdown,seo_title AS seoTitle,seo_description AS seoDescription FROM managed_pages WHERE slug=? AND status='published' LIMIT 1",
+      "SELECT path,title,description,body_markdown AS bodyMarkdown,seo_title AS seoTitle,seo_description AS seoDescription FROM managed_pages WHERE slug=? AND status='published' LIMIT 1",
     )
     .bind(slug)
     .first();

@@ -2,14 +2,16 @@ import { requireRole } from '../../auth/staff-session';
 import { STATIC_PAGES, staticPageSlug } from '../../web/static-pages';
 import { z } from 'zod';
 import { Hono } from 'hono';
-import { deletePage, findPage, findPageSlugById, listPages, setPageStatus, upsertPage } from '../repos/pages-repo';
+import { deletePage, findPage, findPageSlugById, listPages, pagePathTaken, setPageStatus, upsertPage } from '../repos/pages-repo';
+import { normalizePath, pageAddressProblem } from '../../site-content/routes';
+import { currentRouteMap } from '../../web/route-rewrite';
 import { type AdminApp, audit, id, now } from '../shared';
 
 const admin = new Hono<AdminApp>();
 
 admin.get('/pages/ui', requireRole('admin', 'super_admin', 'editor'), (c) =>
   c.html(
-    `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pages · Luminous Agents</title><link rel="stylesheet" href="/static/css/site.css"><link rel="stylesheet" href="/static/css/dashboard.css"></head><body><main class="admin"><p class="eyebrow">STAFF WORKSPACE</p><h1>Pages</h1><nav class="admin-nav"><a href="/dashboard">Overview</a><a href="/dashboard/settings/ui">Settings</a><a href="/dashboard/pages/ui">Pages</a><a href="/dashboard/forms/ui">Forms</a><a href="/admin/logout">Sign out</a></nav><section id="pages-list-view"><p class="muted">Edit the text of built-in pages (About, Services, FAQ, legal notices) or add your own pages. A built-in page always keeps its address, for example /legal/privacy. New pages live under /pages/.</p><div class="dx-toolbar"><div class="dx-tabs" id="pg-tabs" role="tablist"><button type="button" class="dx-tab" role="tab" data-tab="all" aria-selected="true">All<span class="dx-count">0</span></button><button type="button" class="dx-tab" role="tab" data-tab="builtin" aria-selected="false">Built-in<span class="dx-count">0</span></button><button type="button" class="dx-tab" role="tab" data-tab="custom" aria-selected="false">My pages<span class="dx-count">0</span></button><button type="button" class="dx-tab" role="tab" data-tab="draft" aria-selected="false">Drafts<span class="dx-count">0</span></button></div><input class="dx-search" id="pg-search" type="search" placeholder="Search pages" aria-label="Search pages"><span class="dx-spacer"></span><button type="button" class="dx-btn dx-btn-primary" id="pg-new">New page</button></div><div id="pg-table" class="dx-table-wrap">Loading…</div></section><section id="pages-editor-view" hidden><div class="dx-editor-bar"><button type="button" class="dx-btn" id="pg-back">← All pages</button><h2 id="pg-heading">New page</h2><span class="dx-spacer"></span><a class="dx-btn" id="pg-view" target="_blank" rel="noopener" hidden>View live</a><button type="submit" form="pg-form" class="dx-btn dx-btn-primary">Save page</button></div><form id="pg-form" class="dx-editor"><input type="hidden" name="id"><div class="dx-editor-main"><div class="dx-card"><label class="dx-field">Title<input name="title" minlength="3" maxlength="180" required></label><label class="dx-field">Content<small>Plain text. Blank lines start a new paragraph. HTML is not executed.</small><textarea name="bodyMarkdown" rows="18" maxlength="20000" required></textarea></label></div><details class="dx-card"><summary>Search appearance (optional)</summary><div class="dx-form"><label class="dx-field">Page description<textarea name="description" maxlength="500" rows="2"></textarea></label><label class="dx-field">SEO title<input name="seoTitle" maxlength="180"></label><label class="dx-field">SEO description<input name="seoDescription" maxlength="320"></label></div></details></div><aside class="dx-editor-side"><div class="dx-card"><label class="dx-field">Status<select name="status"><option value="draft">Draft - not public</option><option value="published">Published - live</option><option value="archived">Archived - hidden</option></select></label><div class="dx-field"><span>Address</span><div id="pg-url" class="dx-url"></div><input name="slug" id="pg-slug" pattern="[a-z0-9]+(-[a-z0-9]+)*" maxlength="100" required><small id="pg-url-note"></small></div></div></aside></form></section></main><script src="/static/js/dashboard-kit.js" defer></script><script src="/static/js/dashboard-pages.js" defer></script></body></html>`,
+    `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pages · Luminous Agents</title><link rel="stylesheet" href="/static/css/site.css"><link rel="stylesheet" href="/static/css/dashboard.css"></head><body><main class="admin"><p class="eyebrow">STAFF WORKSPACE</p><h1>Pages</h1><nav class="admin-nav"><a href="/dashboard">Overview</a><a href="/dashboard/settings/ui">Settings</a><a href="/dashboard/pages/ui">Pages</a><a href="/dashboard/forms/ui">Forms</a><a href="/admin/logout">Sign out</a></nav><section id="pages-list-view"><p class="muted">Edit the text of built-in pages (About, Services, FAQ, legal notices) or add your own pages. A built-in page always keeps its address, for example /legal/privacy. New pages live under /pages/.</p><div class="dx-toolbar"><div class="dx-tabs" id="pg-tabs" role="tablist"><button type="button" class="dx-tab" role="tab" data-tab="all" aria-selected="true">All<span class="dx-count">0</span></button><button type="button" class="dx-tab" role="tab" data-tab="builtin" aria-selected="false">Built-in<span class="dx-count">0</span></button><button type="button" class="dx-tab" role="tab" data-tab="custom" aria-selected="false">My pages<span class="dx-count">0</span></button><button type="button" class="dx-tab" role="tab" data-tab="draft" aria-selected="false">Drafts<span class="dx-count">0</span></button></div><input class="dx-search" id="pg-search" type="search" placeholder="Search pages" aria-label="Search pages"><span class="dx-spacer"></span><button type="button" class="dx-btn dx-btn-primary" id="pg-new">New page</button></div><div id="pg-table" class="dx-table-wrap">Loading…</div></section><section id="pages-editor-view" hidden><div class="dx-editor-bar"><button type="button" class="dx-btn" id="pg-back">← All pages</button><h2 id="pg-heading">New page</h2><span class="dx-spacer"></span><a class="dx-btn" id="pg-view" target="_blank" rel="noopener" hidden>View live</a><button type="submit" form="pg-form" class="dx-btn dx-btn-primary">Save page</button></div><form id="pg-form" class="dx-editor"><input type="hidden" name="id"><div class="dx-editor-main"><div class="dx-card"><label class="dx-field">Title<input name="title" minlength="3" maxlength="180" required></label><label class="dx-field">Content<small>Plain text. Blank lines start a new paragraph. HTML is not executed.</small><textarea name="bodyMarkdown" rows="18" maxlength="20000" required></textarea></label></div><details class="dx-card"><summary>Search appearance (optional)</summary><div class="dx-form"><label class="dx-field">Page description<textarea name="description" maxlength="500" rows="2"></textarea></label><label class="dx-field">SEO title<input name="seoTitle" maxlength="180"></label><label class="dx-field">SEO description<input name="seoDescription" maxlength="320"></label></div></details></div><aside class="dx-editor-side"><div class="dx-card"><label class="dx-field">Status<select name="status"><option value="draft">Draft - not public</option><option value="published">Published - live</option><option value="archived">Archived - hidden</option></select></label><div class="dx-field"><span>Address</span><div id="pg-url" class="dx-url"></div><input name="slug" id="pg-slug" pattern="[a-z0-9]+(-[a-z0-9]+)*" maxlength="100" required><small id="pg-url-note"></small></div><label class="dx-field" id="pg-path-field">Own web address (optional)<input name="path" id="pg-path" maxlength="100" placeholder="/guides/how-to-buy" autocomplete="off"><small>Leave empty to use the /pages/ address above. Lower-case letters, numbers, hyphens and / only.</small></label></div></aside></form></section></main><script src="/static/js/dashboard-kit.js" defer></script><script src="/static/js/dashboard-pages.js" defer></script></body></html>`,
   ),
 );
 
@@ -32,7 +34,7 @@ admin.get('/pages', requireRole('admin', 'super_admin', 'editor'), async (c) => 
     data: rows.map((row) => ({
       ...row,
       isBuiltin: builtIn.has(row.slug),
-      publicPath: builtIn.get(row.slug) ?? `/pages/${row.slug}`,
+      publicPath: builtIn.get(row.slug) ?? (typeof row.path === 'string' && row.path ? row.path : `/pages/${row.slug}`),
     })),
   });
 });
@@ -47,6 +49,7 @@ admin.post('/pages', requireRole('admin', 'super_admin', 'editor'), async (c) =>
         .trim()
         .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/)
         .max(100),
+      path: z.string().trim().max(100).default(''),
       description: z.string().max(500).default(''),
       bodyMarkdown: z.string().min(1).max(20000),
       status: z.enum(['draft', 'published', 'archived']),
@@ -74,8 +77,19 @@ admin.post('/pages', requireRole('admin', 'super_admin', 'editor'), async (c) =>
         422,
       );
   }
+  // An own address is optional, and a built-in page always keeps its built-in address.
+  let path: string | null = null;
+  if (d.path && !builtIn.has(d.slug)) {
+    path = normalizePath(d.path);
+    if (!path)
+      return c.json({ error: { code: 'PATH_INVALID', message: 'Use lower-case letters, numbers and hyphens, with / between parts (for example /guides/buying). Up to 4 parts.' } }, 422);
+    const problem = pageAddressProblem(path, await currentRouteMap(c.env));
+    if (problem) return c.json({ error: { code: 'PATH_RESERVED', message: problem } }, 422);
+    if (await pagePathTaken(c.env.DB, path, pageId))
+      return c.json({ error: { code: 'PATH_CONFLICT', message: 'Another page already uses that address.' } }, 409);
+  }
   try {
-    await upsertPage(c.env.DB, pageId, d, staff.id, timestamp);
+    await upsertPage(c.env.DB, pageId, { ...d, path }, staff.id, timestamp);
   } catch {
     return c.json(
       { error: { code: 'SLUG_CONFLICT', message: 'That slug is already in use.' } },
@@ -89,7 +103,7 @@ admin.post('/pages', requireRole('admin', 'super_admin', 'editor'), async (c) =>
       slug: d.slug,
       status: d.status,
       isBuiltin: builtIn.has(d.slug),
-      publicPath: builtIn.get(d.slug) ?? `/pages/${d.slug}`,
+      publicPath: builtIn.get(d.slug) ?? path ?? `/pages/${d.slug}`,
     },
   });
 });

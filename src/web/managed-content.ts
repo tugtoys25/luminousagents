@@ -1,7 +1,7 @@
 import { Hono } from 'hono';
 import type { Env } from '../env';
 import { STATIC_PAGES, staticPageSlug } from './static-pages';
-import { readSettingRaw } from '../admin/repos/settings-repo';
+import { renderManagedPage } from './pages/custom-page';
 import {
   findPublicOpportunityId,
   findPublishedForm,
@@ -18,16 +18,6 @@ const escapeHtml = (s: string) =>
   );
 const now = () => new Date().toISOString();
 const uuid = () => crypto.randomUUID();
-async function setting(env: Env, key: string): Promise<string> {
-  const raw = await readSettingRaw(env.DB, key);
-  if (raw === null) return '';
-  try {
-    const parsed = JSON.parse(raw) as unknown;
-    return typeof parsed === 'string' ? parsed.trim().slice(0, 100) : '';
-  } catch {
-    return '';
-  }
-}
 managed.get('/pages/:slug', async (c) => {
   const slug = c.req.param('slug');
   // Built-in pages keep their own address; /pages/<builtin-slug> is never a second URL for them.
@@ -35,11 +25,8 @@ managed.get('/pages/:slug', async (c) => {
   if (builtInPath) return c.redirect(builtInPath, 301);
   const page = await findPublishedPage(c.env.DB, slug);
   if (!page) return c.notFound();
-  const name = (await setting(c.env, 'site_name')) || 'Luminous Agents';
-  const body = escapeHtml(page.bodyMarkdown).replace(/\r?\n/g, '<br>');
-  return c.html(
-    `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(page.seoTitle || page.title)} | ${escapeHtml(name)}</title><meta name="description" content="${escapeHtml(page.seoDescription || page.description)}"><link rel="stylesheet" href="/static/css/site.css"></head><body><header class="site-header"><div class="container header-inner"><a class="brand" href="/"><span class="brand-mark">L</span><span class="brand-copy"><strong>${escapeHtml(name)}</strong></span></a><nav class="main-nav"><a href="/casinos-for-sale">Opportunities</a><a href="/contact">Contact</a></nav></div></header><main id="main"><section class="page-hero"><div class="container"><h1>${escapeHtml(page.title)}</h1><p>${escapeHtml(page.description)}</p></div></section><section class="section"><div class="container content-narrow"><p>${body}</p><a class="button button-dark" href="/contact">Contact our team</a></div></section></main></body></html>`,
-  );
+  if (page.path) return c.redirect(page.path, 301);
+  return renderManagedPage(c.env, c.req.raw, { ...page, body: page.bodyMarkdown }, `/pages/${slug}`);
 });
 managed.get('/forms/:slug', async (c) => {
   const slug = c.req.param('slug');
