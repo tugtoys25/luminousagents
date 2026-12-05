@@ -24,7 +24,7 @@ export interface CollectionDef {
   key: string;
   label: string;
   /** Tab group shown in the dashboard. */
-  group: 'Home page' | 'Lists' | 'Navigation' | 'Appearance' | 'Search and footer';
+  group: 'Home page' | 'Lists' | 'Pages' | 'Navigation' | 'Appearance' | 'Search and footer';
   help: string;
   kind: 'singleton' | 'list';
   fields: readonly FieldDef[];
@@ -66,6 +66,11 @@ export interface SiteContent {
   homeSections: Row[];
   /** Web address of each built-in page (built-in address unless staff changed it). */
   routes: RouteMap;
+  /** Editable wording of the lists, opportunity, sell and contact pages (built-in wording merged in). */
+  listingsPage: Row;
+  detailPage: Row;
+  sellPage: Row;
+  contactPage: Row;
   /** Collection keys the staff have customised (a collection not listed here is showing built-in content). */
   customised: string[];
 }

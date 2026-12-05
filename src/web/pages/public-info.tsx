@@ -8,50 +8,45 @@ import { servicesLd, webPageLd } from '../seo';
 import type { PublicApp } from './public-shared';
 import { SITE_URL } from './public-shared';
 import { effectivePath, routeHref } from '../../site-content/routes';
+import { wordingFor } from '../../site-content/wording';
+import { CONTACT_WORDING, type ContactKey } from '../../site-content/wording-contact';
+import { BRAND } from '../../brand/defaults';
 
 const publicPages = new Hono<PublicApp>();
 
 publicPages.get('/contact', (c) => {
+  const w = wordingFor<ContactKey>(CONTACT_WORDING, c.get('content').contactPage);
   const opportunity = (c.req.query('opportunity') ?? '').trim().slice(0, 120);
   const submitted = c.req.query('submitted') === '1';
   const error = c.req.query('error') ?? '';
   const notice = submitted ? (
-    <div class="form-notice" role="status">
-      Thank you. Your enquiry has been received for review. Please do not send confidential
-      documents through this form.
-    </div>
+    <div class="form-notice" role="status">{w('successNotice')}</div>
   ) : error ? (
-    <div class="form-error" role="alert">
-      Some required fields were missing or the security check failed. Please review the form and try
-      again.
-    </div>
+    <div class="form-error" role="alert">{w('errorNotice')}</div>
   ) : null;
   return c.html(
     <BaseLayout
       siteUrl={c.env.PUBLIC_BASE_URL || SITE_URL}
       contact={c.get('contact')}
       content={c.get('content')}
-      title="Contact Our Team | Luminous Agents"
-      description="Contact the Luminous Agents team about casino and hospitality investment opportunities."
+      title={`${w('metaTitle')} | ${BRAND.name}`}
+      description={w('metaDescription')}
       canonicalPath={routeHref(c.get('content').routes, 'contact')}
       jsonLd={[
         webPageLd(
           (c.env.PUBLIC_BASE_URL || SITE_URL).replace(/\/$/, ''),
           routeHref(c.get('content').routes, 'contact'),
-          'Contact Luminous Agents',
-          'Contact the Luminous Agents team about casino and hospitality investment opportunities.',
+          w('schemaName'),
+          w('metaDescription'),
           'ContactPage',
         ),
       ]}
     >
       <section class="page-hero">
         <div class="container">
-          <span class="eyebrow">LUMINOUS AGENTS</span>
-          <h1>Start a conversation</h1>
-          <p>
-            Call, email or message us directly, or send an enquiry below. Please do not include
-            passwords, identity documents or confidential deal materials.
-          </p>
+          <span class="eyebrow">{w('heroEyebrow')}</span>
+          <h1>{w('heroHeading')}</h1>
+          <p>{w('heroIntro')}</p>
         </div>
       </section>
       <section class="section">
@@ -59,7 +54,7 @@ publicPages.get('/contact', (c) => {
           <div class="contact-main">
             {notice}
             <form class="contact-form" method="post" action="/api/enquiries">
-              <label for="contact-name">Full name *</label>
+              <label for="contact-name">{w('labelName')}</label>
               <input
                 id="contact-name"
                 name="name"
@@ -68,7 +63,7 @@ publicPages.get('/contact', (c) => {
                 maxLength={120}
                 autoComplete="name"
               />
-              <label for="contact-email">Business email *</label>
+              <label for="contact-email">{w('labelEmail')}</label>
               <input
                 id="contact-email"
                 name="email"
@@ -77,14 +72,14 @@ publicPages.get('/contact', (c) => {
                 maxLength={254}
                 autoComplete="email"
               />
-              <label for="contact-company">Company</label>
+              <label for="contact-company">{w('labelCompany')}</label>
               <input
                 id="contact-company"
                 name="company"
                 maxLength={160}
                 autoComplete="organization"
               />
-              <label for="contact-message">How can we help? *</label>
+              <label for="contact-message">{w('labelMessage')}</label>
               <textarea
                 id="contact-message"
                 name="message"
@@ -104,15 +99,13 @@ publicPages.get('/contact', (c) => {
                 </div>
               )}
               <label class="consent-label">
-                <input type="checkbox" name="consent" required /> I agree that Luminous Agents
-                may use these details to respond to my enquiry. *
+                <input type="checkbox" name="consent" required /> {w('labelConsent')}
               </label>
               <p class="form-privacy">
-                Please read our <a href="/legal/privacy">privacy notice</a>. This form is for
-                initial contact only and is not a secure document-transfer channel.
+                {w('privacyBefore')} <a href="/legal/privacy">{w('privacyLink')}</a>{w('privacyAfter')}
               </p>
               <button class="button button-primary" type="submit">
-                Send enquiry <span aria-hidden="true">→</span>
+                {w('sendButton')} <span aria-hidden="true">→</span>
               </button>
               {c.env.TURNSTILE_SITE_KEY && (
                 <script
@@ -125,12 +118,9 @@ publicPages.get('/contact', (c) => {
             </form>
           </div>
           <aside class="contact-aside" aria-label="Direct contact details">
-            <span class="eyebrow">DIRECT CONTACT</span>
-            <h2>Speak with the Chairman</h2>
-            <p>
-              For any casino for sale, casino hotel, management or consulting requirement. Enquiries
-              are treated in strict confidence.
-            </p>
+            <span class="eyebrow">{w('asideEyebrow')}</span>
+            <h2>{w('asideHeading')}</h2>
+            <p>{w('asideIntro')}</p>
             <ContactLines contact={c.get('contact')} />
             {c.get('contact').whatsapp.replace(/[^0-9]/g, '').length >= 8 && (
               <a
@@ -139,21 +129,18 @@ publicPages.get('/contact', (c) => {
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                Chat on WhatsApp <span aria-hidden="true">↗</span>
+                {w('whatsappButton')} <span aria-hidden="true">↗</span>
               </a>
             )}
             <div class="contact-offices">
-              <strong>Offices</strong>
+              <strong>{w('officesLabel')}</strong>
               <ul>
                 {c.get('content').offices.map((office) => (
                   <li>{text(office, 'title')}</li>
                 ))}
               </ul>
             </div>
-            <p class="contact-note">
-              Please do not send passwords, identity documents or confidential deal materials
-              through the form or by email.
-            </p>
+            <p class="contact-note">{w('asideNote')}</p>
           </aside>
         </div>
       </section>

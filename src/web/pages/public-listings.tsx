@@ -7,10 +7,14 @@ import { itemListLd, webPageLd } from '../seo';
 import type { PublicApp } from './public-shared';
 import { SITE_URL } from './public-shared';
 import { routeHref } from '../../site-content/routes';
+import { BRAND } from '../../brand/defaults';
+import { parseOptions, wordingFor } from '../../site-content/wording';
+import { LISTINGS_TYPE_OPTIONS, LISTINGS_WORDING, type ListingsKey } from '../../site-content/wording-lists';
 
 const publicPages = new Hono<PublicApp>();
 
 publicPages.get('/casinos-for-sale', async (c) => {
+  const w = wordingFor<ListingsKey>(LISTINGS_WORDING, c.get('content').listingsPage);
   const country = (c.req.query('country') ?? '').trim().slice(0, 80);
   const type = (c.req.query('type') ?? '').trim().slice(0, 40);
   const query = (c.req.query('q') ?? '').trim().slice(0, 100);
@@ -25,101 +29,81 @@ publicPages.get('/casinos-for-sale', async (c) => {
         siteUrl={c.env.PUBLIC_BASE_URL || SITE_URL}
         contact={c.get('contact')}
         content={c.get('content')}
-        title="Casino & Hotel Opportunities | Luminous Agents"
-        description="Browse published casino and casino-hotel investment opportunities."
+        title={`${w('metaTitle')} | ${BRAND.name}`}
+        description={w('metaDescription')}
         canonicalPath={routeHref(c.get('content').routes, 'listings')}
         jsonLd={[
           webPageLd(
             (c.env.PUBLIC_BASE_URL || SITE_URL).replace(/\/$/, ''),
             routeHref(c.get('content').routes, 'listings'),
-            'Casino & Hotel Opportunities',
-            'Browse published casino and casino-hotel investment opportunities.',
+            w('metaTitle'),
+            w('metaDescription'),
             'CollectionPage',
           ),
           itemListLd(
             (c.env.PUBLIC_BASE_URL || SITE_URL).replace(/\/$/, ''),
-            'Casino and hotel opportunities',
+            w('listSchemaName'),
             opportunities,
           ),
         ]}
       >
         <section class="page-hero">
           <div class="container">
-            <span class="eyebrow">OPPORTUNITY DIRECTORY</span>
-            <h1>Explore opportunities</h1>
-            <p>
-              Browse currently published opportunities. Further information may be subject to
-              qualification and confidentiality requirements.
-            </p>
+            <span class="eyebrow">{w('heroEyebrow')}</span>
+            <h1>{w('heroHeading')}</h1>
+            <p>{w('heroIntro')}</p>
           </div>
         </section>
         <section class="section">
           <div class="container directory-layout">
             <aside class="filters">
-              <h2>Refine search</h2>
+              <h2>{w('filtersHeading')}</h2>
               <form method="get" action={routeHref(c.get('content').routes, 'listings')}>
-                <label for="q">Keyword</label>
+                <label for="q">{w('keywordLabel')}</label>
                 <input
                   id="q"
                   name="q"
                   type="search"
                   maxLength={100}
-                  placeholder="Search opportunities"
+                  placeholder={w('keywordPlaceholder')}
                   value={query}
                 />
-                <label for="country">Market</label>
+                <label for="country">{w('marketLabel')}</label>
                 <select id="country" name="country">
-                  <option value="">All markets</option>
+                  <option value="">{w('allMarkets')}</option>
                   {countries.map((item) => (
                     <option value={item.country} selected={item.country === country}>
                       {item.country}
                     </option>
                   ))}
                 </select>
-                <label for="type">Opportunity type</label>
+                <label for="type">{w('typeLabel')}</label>
                 <select id="type" name="type">
-                  <option value="">All types</option>
-                  <option value="casino" selected={type === 'casino'}>
-                    Casino
+                  <option value="">{w('allTypes')}</option>
+                  {parseOptions(w('typeOptions'), LISTINGS_TYPE_OPTIONS, true).map(([value, label]) => (
+                  <option value={value} selected={type === value}>
+                    {label}
                   </option>
-                  <option value="casino-hotel" selected={type === 'casino-hotel'}>
-                    Casino & hotel
-                  </option>
-                  <option value="hotel" selected={type === 'hotel'}>
-                    Hotel
-                  </option>
-                  <option value="resort" selected={type === 'resort'}>
-                    Resort
-                  </option>
-                  <option value="gaming-venue" selected={type === 'gaming-venue'}>
-                    Gaming venue
-                  </option>
-                  <option value="other" selected={type === 'other'}>
-                    Other asset
-                  </option>
+                ))}
                 </select>
-                <label for="sort">Sort by</label>
+                <label for="sort">{w('sortLabel')}</label>
                 <select id="sort" name="sort">
-                  <option value="newest" selected={sort === 'newest'}>Recently published</option>
-                  <option value="title" selected={sort === 'title'}>Title A–Z</option>
-                  <option value="country" selected={sort === 'country'}>Market A–Z</option>
+                  <option value="newest" selected={sort === 'newest'}>{w('sortNewest')}</option>
+                  <option value="title" selected={sort === 'title'}>{w('sortTitle')}</option>
+                  <option value="country" selected={sort === 'country'}>{w('sortCountry')}</option>
                 </select>
-                <button class="button button-primary filter-submit" type="submit">
-                  Apply filters
-                </button>
-                <a class="reset-link" href={routeHref(c.get('content').routes, 'listings')}>
-                  Clear filters
-                </a>
+                <button class="button button-primary filter-submit" type="submit">{w('applyFilters')}</button>
+                <a class="reset-link" href={routeHref(c.get('content').routes, 'listings')}>{w('clearFilters')}</a>
               </form>
             </aside>
             <div class="directory-results">
               <div class="results-heading">
                 <div>
-                  <span class="eyebrow">CURATED LISTINGS</span>
-                  <h2>Available opportunities</h2>
+                  <span class="eyebrow">{w('resultsEyebrow')}</span>
+                  <h2>{w('resultsHeading')}</h2>
                 </div>
                 <span class="results-count">
-                  {total} {total === 1 ? 'opportunity' : 'opportunities'}
+                  {total} {total === 1 ? w('countOne') : w('countMany')}
                 </span>
               </div>
               {opportunities.length ? (
@@ -131,14 +115,9 @@ publicPages.get('/casinos-for-sale', async (c) => {
               ) : (
                 <div class="empty-state">
                   <span class="empty-icon">✦</span>
-                  <h3>New opportunities are being reviewed</h3>
-                  <p>
-                    Our public directory is updated as listings are verified and approved for
-                    publication. Contact our team to discuss your investment criteria.
-                  </p>
-                  <a class="button button-dark" href={routeHref(c.get('content').routes, 'contact')}>
-                    Contact our team
-                  </a>
+                  <h3>{w('emptyHeading')}</h3>
+                  <p>{w('emptyBody')}</p>
+                  <a class="button button-dark" href={routeHref(c.get('content').routes, 'contact')}>{w('emptyButton')}</a>
                 </div>
               )}
               {total > 12 && (
@@ -146,18 +125,14 @@ publicPages.get('/casinos-for-sale', async (c) => {
                   {page > 1 ? (
                     <a
                       href={`?${new URLSearchParams({ ...(country ? { country } : {}), ...(type ? { type } : {}), ...(query ? { q: query } : {}), ...(sort !== 'newest' ? { sort } : {}), page: String(page - 1) }).toString()}`}
-                    >
-                      ← Previous
-                    </a>
+                    >{w('prevLabel')}</a>
                   ) : (
                     <span />
                   )}
                   {page * 12 < total ? (
                     <a
                       href={`?${new URLSearchParams({ ...(country ? { country } : {}), ...(type ? { type } : {}), ...(query ? { q: query } : {}), ...(sort !== 'newest' ? { sort } : {}), page: String(page + 1) }).toString()}`}
-                    >
-                      Next →
-                    </a>
+                    >{w('nextLabel')}</a>
                   ) : (
                     <span />
                   )}
@@ -178,16 +153,14 @@ publicPages.get('/casinos-for-sale', async (c) => {
         siteUrl={c.env.PUBLIC_BASE_URL || SITE_URL}
         contact={c.get('contact')}
         content={c.get('content')}
-        title="Opportunities | Luminous Agents"
-        description="Explore casino and hospitality investment opportunities."
+        title={`${w('errorMetaTitle')} | ${BRAND.name}`}
+        description={w('errorMetaDescription')}
       >
         <section class="section">
           <div class="container empty-state">
-            <h1>Directory temporarily unavailable</h1>
-            <p>Please try again shortly or contact our team.</p>
-            <a class="button button-dark" href={routeHref(c.get('content').routes, 'contact')}>
-              Contact our team
-            </a>
+            <h1>{w('errorHeading')}</h1>
+            <p>{w('errorBody')}</p>
+            <a class="button button-dark" href={routeHref(c.get('content').routes, 'contact')}>{w('emptyButton')}</a>
           </div>
         </section>
       </BaseLayout>,
@@ -197,6 +170,7 @@ publicPages.get('/casinos-for-sale', async (c) => {
 });
 
 publicPages.get('/casinos-for-sale/:country', async (c) => {
+  const w = wordingFor<ListingsKey>(LISTINGS_WORDING, c.get('content').listingsPage);
   const countrySlug = c.req.param('country').slice(0, 100);
   const countryName = countrySlug
     .replace(/-/g, ' ')
@@ -208,37 +182,34 @@ publicPages.get('/casinos-for-sale/:country', async (c) => {
       siteUrl={c.env.PUBLIC_BASE_URL || SITE_URL}
       contact={c.get('contact')}
       content={c.get('content')}
-      title={`Casino Opportunities in ${countryName} | Luminous Agents`}
-      description={`Explore verified public casino and hospitality opportunities in ${countryName}.`}
+      title={`${w('countryMetaTitle', { country: countryName })} | ${BRAND.name}`}
+      description={w('countryMetaDescription', { country: countryName })}
       canonicalPath={routeHref(c.get('content').routes, 'listings', `/${encodeURIComponent(countrySlug)}`)}
-      crumbs={[{ name: 'Opportunities', path: routeHref(c.get('content').routes, 'listings') }, { name: countryName }]}
+      crumbs={[{ name: w('crumbListings'), path: routeHref(c.get('content').routes, 'listings') }, { name: countryName }]}
       jsonLd={[
         itemListLd(
           (c.env.PUBLIC_BASE_URL || SITE_URL).replace(/\/$/, ''),
-          `Casino opportunities in ${countryName}`,
+          w('countrySchemaName', { country: countryName }),
           items,
         ),
       ]}
     >
       <section class="page-hero">
         <div class="container">
-          <span class="eyebrow">MARKET OVERVIEW</span>
-          <h1>Opportunities in {countryName}</h1>
-          <p>
-            Publicly approved opportunities for this market. Further information may be subject to
-            qualification and confidentiality requirements.
-          </p>
+          <span class="eyebrow">{w('countryEyebrow')}</span>
+          <h1>{w('countryHeading', { country: countryName })}</h1>
+          <p>{w('countryIntro')}</p>
         </div>
       </section>
       <section class="section">
         <div class="container">
           <div class="results-heading">
             <div>
-              <span class="eyebrow">CURRENTLY PUBLISHED</span>
+              <span class="eyebrow">{w('countryResultsEyebrow')}</span>
               <h2>{countryName}</h2>
             </div>
             <span class="results-count">
-              {items.length} {items.length === 1 ? 'opportunity' : 'opportunities'}
+              {items.length} {items.length === 1 ? w('countOne') : w('countMany')}
             </span>
           </div>
           {items.length ? (
@@ -249,14 +220,9 @@ publicPages.get('/casinos-for-sale/:country', async (c) => {
             </div>
           ) : (
             <div class="empty-state">
-              <h3>No publicly approved opportunities in this market</h3>
-              <p>
-                Listings are published only after review. Contact our team to discuss your
-                investment criteria.
-              </p>
-              <a class="button button-dark" href={routeHref(c.get('content').routes, 'contact')}>
-                Contact our team
-              </a>
+              <h3>{w('countryEmptyHeading')}</h3>
+              <p>{w('countryEmptyBody')}</p>
+              <a class="button button-dark" href={routeHref(c.get('content').routes, 'contact')}>{w('emptyButton')}</a>
             </div>
           )}
         </div>
@@ -266,6 +232,7 @@ publicPages.get('/casinos-for-sale/:country', async (c) => {
 });
 
 publicPages.get('/casino-hotels', async (c) => {
+  const w = wordingFor<ListingsKey>(LISTINGS_WORDING, c.get('content').listingsPage);
   const rows = await casinoHotelListings(c.env.DB);
   const items = rows.map((row) => serializeOpportunity(row, 0));
   return c.html(
@@ -273,21 +240,19 @@ publicPages.get('/casino-hotels', async (c) => {
       siteUrl={c.env.PUBLIC_BASE_URL || SITE_URL}
       contact={c.get('contact')}
       content={c.get('content')}
-      title="Casino Hotels for Sale | Luminous Agents"
-      description="Explore publicly approved casino-hotel investment opportunities."
+      title={`${w('hotelsMetaTitle')} | ${BRAND.name}`}
+      description={w('hotelsMetaDescription')}
       canonicalPath={routeHref(c.get('content').routes, 'hotels')}
-      crumbs={[{ name: 'Opportunities', path: routeHref(c.get('content').routes, 'listings') }, { name: 'Casino hotels' }]}
+      crumbs={[{ name: w('crumbListings'), path: routeHref(c.get('content').routes, 'listings') }, { name: w('crumbHotels') }]}
       jsonLd={[
-        itemListLd((c.env.PUBLIC_BASE_URL || SITE_URL).replace(/\/$/, ''), 'Casino hotels', items),
+        itemListLd((c.env.PUBLIC_BASE_URL || SITE_URL).replace(/\/$/, ''), w('hotelsSchemaName'), items),
       ]}
     >
       <section class="page-hero">
         <div class="container">
-          <span class="eyebrow">SPECIALIST ASSETS</span>
-          <h1>Casino & hotel opportunities</h1>
-          <p>
-            Explore publicly approved casino-hotel opportunities for qualified buyers and operators.
-          </p>
+          <span class="eyebrow">{w('hotelsEyebrow')}</span>
+          <h1>{w('hotelsHeading')}</h1>
+          <p>{w('hotelsIntro')}</p>
         </div>
       </section>
       <section class="section">
@@ -300,11 +265,9 @@ publicPages.get('/casino-hotels', async (c) => {
             </div>
           ) : (
             <div class="empty-state">
-              <h2>Opportunities are being reviewed</h2>
-              <p>New listings are published after verification and content review.</p>
-              <a class="button button-dark" href={routeHref(c.get('content').routes, 'contact')}>
-                Discuss your criteria
-              </a>
+              <h2>{w('hotelsEmptyHeading')}</h2>
+              <p>{w('hotelsEmptyBody')}</p>
+              <a class="button button-dark" href={routeHref(c.get('content').routes, 'contact')}>{w('hotelsEmptyButton')}</a>
             </div>
           )}
         </div>
@@ -314,6 +277,7 @@ publicPages.get('/casino-hotels', async (c) => {
 });
 
 publicPages.get('/archive', async (c) => {
+  const w = wordingFor<ListingsKey>(LISTINGS_WORDING, c.get('content').listingsPage);
   const rows = await archivedListings(c.env.DB);
   const items = rows.map((row) => serializeOpportunity(row, 0));
   return c.html(
@@ -321,15 +285,15 @@ publicPages.get('/archive', async (c) => {
       siteUrl={c.env.PUBLIC_BASE_URL || SITE_URL}
       contact={c.get('contact')}
       content={c.get('content')}
-      title="Past Opportunities | Luminous Agents"
-      description="Selected past opportunities, where approved for public display."
+      title={`${w('archiveMetaTitle')} | ${BRAND.name}`}
+      description={w('archiveMetaDescription')}
       canonicalPath={routeHref(c.get('content').routes, 'archive')}
     >
       <section class="page-hero">
         <div class="container">
-          <span class="eyebrow">PAST OPPORTUNITIES</span>
-          <h1>Archive</h1>
-          <p>Selected past opportunities are shown only where approved for public display.</p>
+          <span class="eyebrow">{w('archiveEyebrow')}</span>
+          <h1>{w('archiveHeading')}</h1>
+          <p>{w('archiveIntro')}</p>
         </div>
       </section>
       <section class="section">
@@ -342,8 +306,8 @@ publicPages.get('/archive', async (c) => {
             </div>
           ) : (
             <div class="empty-state">
-              <h2>No archive listings are currently public</h2>
-              <p>Past records remain private unless reviewed and approved for publication.</p>
+              <h2>{w('archiveEmptyHeading')}</h2>
+              <p>{w('archiveEmptyBody')}</p>
             </div>
           )}
         </div>
