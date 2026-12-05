@@ -11,7 +11,7 @@
  *         and run deliberately. Ambiguous prices are never emitted.
  */
 import { DatabaseSync } from 'node:sqlite';
-import { readFileSync, readdirSync } from 'node:fs';
+import { readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parsePriceText } from '../src/lib/money.ts';
