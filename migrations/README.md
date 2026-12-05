@@ -15,7 +15,7 @@ Migrations are numbered, additive and forward-only unless a separately documente
 The legacy import is generated separately by `pnpm import:legacy` and checked with `pnpm verify:import`. It deliberately sets every imported listing to `public_visibility = 0` and `content_review_status = 'pending'`. Never publish legacy records without content review.
 
 - `0010_sprint10_readiness.sql`: scanner provenance, NDA acceptance template-hash snapshot, and the version-1 bootstrap NDA template hash.
-- `0011_seed_legacy_listings.sql`: repeatable seed of all 198 legacy records; all remain draft, pending review and non-public.
+- `0011_seed_legacy_listings.sql`: ten generic sample listings (draft, pending review, non-public, `INSERT OR IGNORE`). It used to seed 198 legacy records; those moved to `scripts/generated/legacy-opportunities.sql`, a test fixture that no migration runs. Tests and the offline checks load the fixture in place of 0011.
 - `0012_broker_assignment.sql`: broker ownership for opportunities and scoped staff workflows.
 
 The SQL seed is idempotent by `legacy_id`; it is not a substitute for the team's `verify:import` run against the configured D1 environment. Confirm row counts and status distribution after applying migrations in staging.
@@ -65,3 +65,4 @@ Sprint 32 adds no migration. The numbered set remains 0001 through 0030.
 - `0041_seller_policy_settings.sql`: editable seller policy (own table, not `platform_settings`).
 - `0042_seller_authority_evidence.sql`: evidence metadata and access log.
 - `0043_seller_evidence_triggers.sql`: evidence log append-only, rows not deletable, digest and scan verdict fixed (rollback: drop the triggers).
+- `0046_generic_sample_branding.sql`: renames the seeded site name and NDA template name on sites created before the content became generic. Only rows still holding the original value change; nothing is deleted.

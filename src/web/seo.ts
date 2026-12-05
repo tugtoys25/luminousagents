@@ -77,7 +77,6 @@ export function organizationLd(baseUrl: string, contact: ContactSettings) {
     description:
       'International brokerage for casino and casino-hotel investment opportunities, with casino management and consulting services.',
     image: `${baseUrl}${DEFAULT_SHARE_IMAGE}`,
-    foundingDate: '1994',
     email: contact.email,
     telephone: phone(contact.phoneOffice),
     areaServed: 'Worldwide',

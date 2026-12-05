@@ -12,7 +12,7 @@ export const DEFAULT_WHATSAPP_MESSAGE = `Hello, I would like to enquire about ${
 export const DEFAULT_EMAIL: string = BRAND.email;
 export const DEFAULT_EMAIL_SUBJECT = `Enquiry from the ${BRAND.name} website`;
 export const DEFAULT_SHARE_IMAGE_PATH = '/static/img/roulette.jpg';
-export const DEFAULT_CHAIRMAN_IMAGE = '/static/img/brian-minister.png';
+export const DEFAULT_CHAIRMAN_IMAGE = '/static/img/sample-profile.svg';
 
 export const escapeHtml = (value: unknown): string =>
   String(value ?? '').replace(

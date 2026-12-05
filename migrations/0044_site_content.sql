@@ -19,9 +19,4 @@ CREATE TABLE IF NOT EXISTS site_content_items (
 );
 CREATE INDEX IF NOT EXISTS idx_site_content_items_collection ON site_content_items(collection, sort_order);
 
--- Brand rebrand: drop the seeded legacy values ONLY where they were never edited, so the built-in
--- Luminous Agents defaults apply. Anything staff changed is kept.
-DELETE FROM platform_settings WHERE setting_key = 'contact_email' AND value_json = '"casinosofmayfair@btinternet.com"';
-DELETE FROM platform_settings WHERE setting_key = 'contact_email_chairman' AND value_json = '"briancasinosofmayfair@gmail.com"';
-DELETE FROM platform_settings WHERE setting_key = 'whatsapp_message'
-  AND value_json = '"Hello Casinos of Mayfair, I would like to discuss a casino or casino-hotel opportunity."';
+-- (Cleanup of the values seeded by migration 0018 used to run here; 0018 is now a no-op, so there is nothing to remove.)

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" role="img" aria-label="Sample profile photo placeholder">
+  <rect width="400" height="400" fill="#e5e7eb"/>
+  <circle cx="200" cy="150" r="70" fill="#9ca3af"/>
+  <path d="M60 400c0-86 64-150 140-150s140 64 140 150z" fill="#9ca3af"/>
+  <text x="200" y="372" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="22" fill="#4b5563">SAMPLE PHOTO</text>
+</svg>

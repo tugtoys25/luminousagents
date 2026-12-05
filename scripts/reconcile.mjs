@@ -17,6 +17,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { readFileSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { migrationSql } from './lib/migration-sql.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2);
@@ -45,7 +46,7 @@ const migrations = readdirSync(join(root, 'migrations'))
   .sort();
 for (const name of migrations) {
   try {
-    db.exec(readFileSync(join(root, 'migrations', name), 'utf8'));
+    db.exec(migrationSql(root, name));
   } catch (error) {
     console.error(`Migration ${name} failed: ${error.message}`);
     process.exit(1);

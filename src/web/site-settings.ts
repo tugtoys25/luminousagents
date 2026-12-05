@@ -1,5 +1,4 @@
 import type { Env } from '../env';
-import { BRAND } from '../brand/defaults';
 import { brandUrl, DEFAULT_CHAIRMAN_IMAGE, type SocialInputs } from './branding';
 import { listSettingsByKeys } from '../admin/repos/settings-repo';
 
@@ -25,11 +24,12 @@ export interface ContactSettings {
 
 /** Used when a setting has not been edited in the dashboard (and seeded by migration 0018). */
 export const DEFAULT_CONTACT: ContactSettings = {
-  phoneMobile: '+44 (0) 781 702 7077',
-  phoneOffice: '+44 (0) 1424 221226',
-  email: BRAND.email,
-  chairmanEmail: BRAND.chairmanEmail,
-  whatsapp: '447817027077',
+  // Generic sample values (555-01xx numbers are reserved for fiction, example.com for documentation).
+  phoneMobile: '+1 (555) 010-0100',
+  phoneOffice: '+1 (555) 010-0101',
+  email: 'info@example.com',
+  chairmanEmail: 'chairman@example.com',
+  whatsapp: '15550100100',
 };
 
 const KEYS = {
@@ -56,9 +56,9 @@ const EXTRA_KEYS = {
 } as const;
 
 export const DEFAULT_CHAIRMAN = {
-  name: 'Brian Minister',
-  title: 'Chairman, Luminous Agents',
-  bio: 'We opened our first office in London in 1994 with only two casinos for sale. Today we present a worldwide portfolio of land-based casino and casino-hotel opportunities, with prices from under $1 million to over $1 billion.\n\nIf you wish to discuss any casino for sale or casino hotel personally, please contact me directly. Every enquiry is treated in strict confidence, and opportunities are advertised in a way that protects the identity and location of the property.',
+  name: 'Sample Name',
+  title: 'Chairman (sample profile)',
+  bio: 'This is a sample welcome message. Replace it with a short, personal introduction from the person who leads your business.\n\nDescribe your experience, the kinds of opportunities you handle and how enquiries are treated. You can change this text, the name, the title and the photo in the dashboard under Settings.',
 };
 
 /** Inputs for the social icon helpers, from loaded contact settings. */
@@ -101,6 +101,6 @@ export async function loadContact(env: Env): Promise<ContactSettings> {
   return contact;
 }
 
-/** tel: href from a display number such as "+44 (0) 781 702 7077". */
+/** tel: href from a display number such as "+1 (555) 010-0100". */
 export const telHref = (value: string): string =>
   `tel:${value.replace(/\(0\)/g, '').replace(/[^\d+]/g, '')}`;
