@@ -45,6 +45,7 @@
     "test/unit/staff-mfa-security-invariants.test.ts",
     "test/unit/step-up-security-invariants.test.ts",
     "test/unit/seller-migration-security-invariants.test.ts",
-    "test/unit/sample-content-security-invariants.test.ts"
+    "test/unit/sample-content-security-invariants.test.ts",
+    "test/unit/page-wording-security-invariants.test.ts"
   ]
 }

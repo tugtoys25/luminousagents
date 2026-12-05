@@ -79,6 +79,10 @@ export function resolveSiteContent(stored: Stored): SiteContent {
     navFooterInfo: followNav(cleanNav(list('nav_footer_info', stored)), routes),
     homeSections: list('home_sections', stored),
     routes,
+    listingsPage: singleton(def('listings_page'), stored),
+    detailPage: singleton(def('detail_page'), stored),
+    sellPage: singleton(def('sell_page'), stored),
+    contactPage: singleton(def('contact_page'), stored),
     customised: COLLECTIONS.filter((c) => stored.customised.includes(c.key)).map((c) => c.key),
   };
 }

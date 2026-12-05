@@ -31,3 +31,5 @@ A page can have an **Own web address** (for example `/guides/how-to-buy`, `/sell
 ## What is not editable yet
 
 Account and portal addresses (`/register`, `/account`, `/dashboard`, `/api`), the `/legal/` prefix and the `/media/` prefix are fixed because sign-in, cookies and security rules depend on them.
+
+The wording on the pages is edited separately; see `PAGE_WORDING.md`.
