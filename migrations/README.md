@@ -66,3 +66,4 @@ Sprint 32 adds no migration. The numbered set remains 0001 through 0030.
 - `0042_seller_authority_evidence.sql`: evidence metadata and access log.
 - `0043_seller_evidence_triggers.sql`: evidence log append-only, rows not deletable, digest and scan verdict fixed (rollback: drop the triggers).
 - `0046_generic_sample_branding.sql`: renames the seeded site name and NDA template name on sites created before the content became generic. Only rows still holding the original value change; nothing is deleted.
+- `0047_managed_page_paths.sql`: adds an optional, unique `path` to `managed_pages`, so a page can have its own web address. Existing pages are unchanged.

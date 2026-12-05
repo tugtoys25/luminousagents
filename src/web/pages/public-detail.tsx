@@ -5,6 +5,7 @@ import { findPublicListing } from '../public-listings-repo';
 import { webPageLd } from '../seo';
 import type { PublicApp } from './public-shared';
 import { SITE_URL } from './public-shared';
+import { routeHref } from '../../site-content/routes';
 
 const publicPages = new Hono<PublicApp>();
 
@@ -24,7 +25,7 @@ publicPages.get('/opportunities/:slug', async (c) => {
           <div class="container empty-state">
             <h1>Opportunity not found</h1>
             <p>This listing may have been withdrawn or is no longer available publicly.</p>
-            <a class="button button-dark" href="/casinos-for-sale">
+            <a class="button button-dark" href={routeHref(c.get('content').routes, 'listings')}>
               Back to opportunities
             </a>
           </div>
@@ -42,12 +43,12 @@ publicPages.get('/opportunities/:slug', async (c) => {
       description={item.seoDescription}
       image={item.coverMediaPath}
       imageAlt={item.coverMediaAlt}
-      canonicalPath={`/opportunities/${encodeURIComponent(item.slug)}`}
-      crumbs={[{ name: 'Opportunities', path: '/casinos-for-sale' }, { name: item.title }]}
+      canonicalPath={routeHref(c.get('content').routes, 'detail', `/${encodeURIComponent(item.slug)}`)}
+      crumbs={[{ name: 'Opportunities', path: routeHref(c.get('content').routes, 'listings') }, { name: item.title }]}
       jsonLd={[
         webPageLd(
           (c.env.PUBLIC_BASE_URL || SITE_URL).replace(/\/$/, ''),
-          `/opportunities/${encodeURIComponent(item.slug)}`,
+          routeHref(c.get('content').routes, 'detail', `/${encodeURIComponent(item.slug)}`),
           item.title,
           item.seoDescription,
         ),
@@ -55,7 +56,7 @@ publicPages.get('/opportunities/:slug', async (c) => {
     >
       <section class="page-hero">
         <div class="container">
-          <a class="back-link" href="/casinos-for-sale">
+          <a class="back-link" href={routeHref(c.get('content').routes, 'listings')}>
             ← All opportunities
           </a>
           {item.coverMediaPath && (
@@ -113,7 +114,7 @@ publicPages.get('/opportunities/:slug', async (c) => {
             <p>Tell us about your interest and our team will review your enquiry.</p>
             <a
               class="button button-primary button-full"
-              href={`/contact?opportunity=${encodeURIComponent(item.slug)}`}
+              href={`${routeHref(c.get('content').routes, 'contact')}?opportunity=${encodeURIComponent(item.slug)}`}
             >
               Enquire about this listing
             </a>

@@ -113,6 +113,19 @@ export function findPublicListing(db: D1Database, slug: string): Promise<Opportu
     .first<OpportunityRow>();
 }
 
+/** A published page that has its own web address (for example /guides/how-to-buy). */
+export function findPublishedPageByPath(
+  db: D1Database,
+  path: string,
+): Promise<{ title: string; description: string; body: string; seoTitle: string; seoDescription: string } | null> {
+  return db
+    .prepare(
+      "SELECT title, description, body_markdown AS body, seo_title AS seoTitle, seo_description AS seoDescription FROM managed_pages WHERE path = ? AND status = 'published' LIMIT 1",
+    )
+    .bind(path)
+    .first();
+}
+
 export function findPageOverride(
   db: D1Database,
   slug: string,
@@ -142,7 +155,7 @@ export function findPublicListingImage(
 export interface SitemapData {
   listings: Array<{ slug: string; updatedAt: string }>;
   countries: Array<{ country: string; updatedAt: string }>;
-  pages: Array<{ slug: string; updatedAt: string }>;
+  pages: Array<{ slug: string; path: string | null; updatedAt: string }>;
   archivedUpdatedAt: string | null;
 }
 
@@ -155,8 +168,8 @@ export async function loadSitemapData(db: D1Database): Promise<SitemapData> {
       .prepare(`SELECT country, MAX(updated_at) AS updatedAt FROM opportunities WHERE ${PUBLIC_FILTER} AND country IS NOT NULL GROUP BY country ORDER BY country`)
       .all<{ country: string; updatedAt: string }>(),
     db
-      .prepare("SELECT slug, updated_at AS updatedAt FROM managed_pages WHERE status = 'published' ORDER BY updated_at DESC LIMIT 500")
-      .all<{ slug: string; updatedAt: string }>(),
+      .prepare("SELECT slug, path, updated_at AS updatedAt FROM managed_pages WHERE status = 'published' ORDER BY updated_at DESC LIMIT 500")
+      .all<{ slug: string; path: string | null; updatedAt: string }>(),
     db
       .prepare(
         "SELECT MAX(updated_at) AS updatedAt FROM opportunities WHERE lifecycle IN ('sold','off_market') AND content_review_status = 'approved' AND public_visibility = 1 AND classification = 'public'",

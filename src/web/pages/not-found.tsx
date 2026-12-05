@@ -5,6 +5,7 @@ import { loadSiteContent } from '../../site-content/load';
 import { text } from '../components/escape';
 import { BaseLayout } from '../layouts/base';
 import { loadContact } from '../site-settings';
+import { customPageResponse } from './custom-page';
 import { SITE_URL } from './public-shared';
 
 /** Paths that belong to APIs, staff tools or files: they always keep the JSON 404. */
@@ -62,4 +63,9 @@ export async function notFoundPage(env: Env, request: Request): Promise<Response
     status: 404,
     headers: { 'Content-Type': 'text/html; charset=UTF-8' },
   });
+}
+
+/** A page published at its own address, or else the "Page not found" page. */
+export async function pageOrNotFound(env: Env, request: Request): Promise<Response | null> {
+  return (await customPageResponse(env, request)) ?? (await notFoundPage(env, request));
 }

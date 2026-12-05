@@ -1,6 +1,7 @@
 import { HOME_COLLECTIONS } from './registry-home';
 import { LIST_COLLECTIONS } from './registry-lists';
 import { SITE_COLLECTIONS } from './registry-site';
+import { ROUTE_COLLECTIONS } from './registry-routes';
 import { THEME_COLLECTION } from './registry-theme';
 import type { CollectionDef } from './types';
 
@@ -9,6 +10,7 @@ export const COLLECTIONS: readonly CollectionDef[] = [
   ...HOME_COLLECTIONS,
   ...LIST_COLLECTIONS,
   ...SITE_COLLECTIONS.filter((c) => c.group === 'Navigation'),
+  ...ROUTE_COLLECTIONS,
   THEME_COLLECTION,
   ...SITE_COLLECTIONS.filter((c) => c.group === 'Search and footer'),
 ];

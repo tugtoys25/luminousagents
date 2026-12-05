@@ -9,8 +9,15 @@ import {
   seedCollection, updateItem, type NewItem,
 } from '../../site-content/site-content-repo';
 import { type AdminApp, audit, id, now } from '../shared';
+import { forgetRouteMap } from '../../web/route-rewrite';
 
 const admin = new Hono<AdminApp>();
+
+// A saved change to the page addresses must show at once, not after the short per-instance memory expires.
+admin.use('/site-content/api/*', async (c, next) => {
+  await next();
+  if (c.req.method !== 'GET' && c.res.status < 400) forgetRouteMap();
+});
 
 const err = (code: string, message: string, extra: Record<string, unknown> = {}) => ({ error: { code, message, ...extra } });
 const unknown = () => err('UNKNOWN_COLLECTION', 'Unknown content collection.');

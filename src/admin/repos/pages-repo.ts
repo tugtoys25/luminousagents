@@ -9,6 +9,8 @@ export interface PageRef {
 }
 export interface PageInput {
   slug: string;
+  /** Own web address, for example /guides/buying; null keeps /pages/<slug>. */
+  path?: string | null;
   title: string;
   description: string;
   bodyMarkdown: string;
@@ -20,7 +22,7 @@ export interface PageInput {
 export async function listPages(db: D1Database): Promise<PageListRow[]> {
   const r = await db
     .prepare(
-      'SELECT id,slug,title,description,body_markdown AS bodyMarkdown,status,seo_title AS seoTitle,seo_description AS seoDescription,updated_at AS updatedAt FROM managed_pages ORDER BY updated_at DESC LIMIT 200',
+      'SELECT id,slug,path,title,description,body_markdown AS bodyMarkdown,status,seo_title AS seoTitle,seo_description AS seoDescription,updated_at AS updatedAt FROM managed_pages ORDER BY updated_at DESC LIMIT 200',
     )
     .all<PageListRow>();
   return r.results ?? [];
@@ -45,10 +47,16 @@ export async function upsertPage(
 ): Promise<void> {
   await db
     .prepare(
-      'INSERT INTO managed_pages (id,slug,title,description,body_markdown,status,seo_title,seo_description,created_by,updated_by,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET slug=excluded.slug,title=excluded.title,description=excluded.description,body_markdown=excluded.body_markdown,status=excluded.status,seo_title=excluded.seo_title,seo_description=excluded.seo_description,updated_by=excluded.updated_by,updated_at=excluded.updated_at',
+      'INSERT INTO managed_pages (id,slug,path,title,description,body_markdown,status,seo_title,seo_description,created_by,updated_by,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET slug=excluded.slug,path=excluded.path,title=excluded.title,description=excluded.description,body_markdown=excluded.body_markdown,status=excluded.status,seo_title=excluded.seo_title,seo_description=excluded.seo_description,updated_by=excluded.updated_by,updated_at=excluded.updated_at',
     )
-    .bind(pageId, d.slug, d.title, d.description, d.bodyMarkdown, d.status, d.seoTitle, d.seoDescription, staffId, staffId, timestamp, timestamp)
+    .bind(pageId, d.slug, d.path ?? null, d.title, d.description, d.bodyMarkdown, d.status, d.seoTitle, d.seoDescription, staffId, staffId, timestamp, timestamp)
     .run();
+}
+
+/** True when another page already uses this address. */
+export async function pagePathTaken(db: D1Database, path: string, ownId: string): Promise<boolean> {
+  const row = await db.prepare('SELECT 1 AS taken FROM managed_pages WHERE path = ? AND id <> ? LIMIT 1').bind(path, ownId).first();
+  return row !== null;
 }
 
 export async function setPageStatus(db: D1Database, pageId: string, status: string, staffId: string, timestamp: string): Promise<void> {

@@ -6,6 +6,7 @@ import { archivedListings, casinoHotelListings, listingsByCountry, searchCatalog
 import { itemListLd, webPageLd } from '../seo';
 import type { PublicApp } from './public-shared';
 import { SITE_URL } from './public-shared';
+import { routeHref } from '../../site-content/routes';
 
 const publicPages = new Hono<PublicApp>();
 
@@ -26,11 +27,11 @@ publicPages.get('/casinos-for-sale', async (c) => {
         content={c.get('content')}
         title="Casino & Hotel Opportunities | Luminous Agents"
         description="Browse published casino and casino-hotel investment opportunities."
-        canonicalPath="/casinos-for-sale"
+        canonicalPath={routeHref(c.get('content').routes, 'listings')}
         jsonLd={[
           webPageLd(
             (c.env.PUBLIC_BASE_URL || SITE_URL).replace(/\/$/, ''),
-            '/casinos-for-sale',
+            routeHref(c.get('content').routes, 'listings'),
             'Casino & Hotel Opportunities',
             'Browse published casino and casino-hotel investment opportunities.',
             'CollectionPage',
@@ -56,7 +57,7 @@ publicPages.get('/casinos-for-sale', async (c) => {
           <div class="container directory-layout">
             <aside class="filters">
               <h2>Refine search</h2>
-              <form method="get" action="/casinos-for-sale">
+              <form method="get" action={routeHref(c.get('content').routes, 'listings')}>
                 <label for="q">Keyword</label>
                 <input
                   id="q"
@@ -106,7 +107,7 @@ publicPages.get('/casinos-for-sale', async (c) => {
                 <button class="button button-primary filter-submit" type="submit">
                   Apply filters
                 </button>
-                <a class="reset-link" href="/casinos-for-sale">
+                <a class="reset-link" href={routeHref(c.get('content').routes, 'listings')}>
                   Clear filters
                 </a>
               </form>
@@ -124,7 +125,7 @@ publicPages.get('/casinos-for-sale', async (c) => {
               {opportunities.length ? (
                 <div class="opportunity-grid">
                   {opportunities.map((item) => (
-                    <OpportunityCard item={item} />
+                    <OpportunityCard item={item} detailBase={routeHref(c.get('content').routes, 'detail')} />
                   ))}
                 </div>
               ) : (
@@ -135,7 +136,7 @@ publicPages.get('/casinos-for-sale', async (c) => {
                     Our public directory is updated as listings are verified and approved for
                     publication. Contact our team to discuss your investment criteria.
                   </p>
-                  <a class="button button-dark" href="/contact">
+                  <a class="button button-dark" href={routeHref(c.get('content').routes, 'contact')}>
                     Contact our team
                   </a>
                 </div>
@@ -184,7 +185,7 @@ publicPages.get('/casinos-for-sale', async (c) => {
           <div class="container empty-state">
             <h1>Directory temporarily unavailable</h1>
             <p>Please try again shortly or contact our team.</p>
-            <a class="button button-dark" href="/contact">
+            <a class="button button-dark" href={routeHref(c.get('content').routes, 'contact')}>
               Contact our team
             </a>
           </div>
@@ -209,8 +210,8 @@ publicPages.get('/casinos-for-sale/:country', async (c) => {
       content={c.get('content')}
       title={`Casino Opportunities in ${countryName} | Luminous Agents`}
       description={`Explore verified public casino and hospitality opportunities in ${countryName}.`}
-      canonicalPath={`/casinos-for-sale/${encodeURIComponent(countrySlug)}`}
-      crumbs={[{ name: 'Opportunities', path: '/casinos-for-sale' }, { name: countryName }]}
+      canonicalPath={routeHref(c.get('content').routes, 'listings', `/${encodeURIComponent(countrySlug)}`)}
+      crumbs={[{ name: 'Opportunities', path: routeHref(c.get('content').routes, 'listings') }, { name: countryName }]}
       jsonLd={[
         itemListLd(
           (c.env.PUBLIC_BASE_URL || SITE_URL).replace(/\/$/, ''),
@@ -243,7 +244,7 @@ publicPages.get('/casinos-for-sale/:country', async (c) => {
           {items.length ? (
             <div class="opportunity-grid opportunity-grid-wide">
               {items.map((item) => (
-                <OpportunityCard item={item} />
+                <OpportunityCard item={item} detailBase={routeHref(c.get('content').routes, 'detail')} />
               ))}
             </div>
           ) : (
@@ -253,7 +254,7 @@ publicPages.get('/casinos-for-sale/:country', async (c) => {
                 Listings are published only after review. Contact our team to discuss your
                 investment criteria.
               </p>
-              <a class="button button-dark" href="/contact">
+              <a class="button button-dark" href={routeHref(c.get('content').routes, 'contact')}>
                 Contact our team
               </a>
             </div>
@@ -274,8 +275,8 @@ publicPages.get('/casino-hotels', async (c) => {
       content={c.get('content')}
       title="Casino Hotels for Sale | Luminous Agents"
       description="Explore publicly approved casino-hotel investment opportunities."
-      canonicalPath="/casino-hotels"
-      crumbs={[{ name: 'Opportunities', path: '/casinos-for-sale' }, { name: 'Casino hotels' }]}
+      canonicalPath={routeHref(c.get('content').routes, 'hotels')}
+      crumbs={[{ name: 'Opportunities', path: routeHref(c.get('content').routes, 'listings') }, { name: 'Casino hotels' }]}
       jsonLd={[
         itemListLd((c.env.PUBLIC_BASE_URL || SITE_URL).replace(/\/$/, ''), 'Casino hotels', items),
       ]}
@@ -294,14 +295,14 @@ publicPages.get('/casino-hotels', async (c) => {
           {items.length ? (
             <div class="opportunity-grid opportunity-grid-wide">
               {items.map((item) => (
-                <OpportunityCard item={item} />
+                <OpportunityCard item={item} detailBase={routeHref(c.get('content').routes, 'detail')} />
               ))}
             </div>
           ) : (
             <div class="empty-state">
               <h2>Opportunities are being reviewed</h2>
               <p>New listings are published after verification and content review.</p>
-              <a class="button button-dark" href="/contact">
+              <a class="button button-dark" href={routeHref(c.get('content').routes, 'contact')}>
                 Discuss your criteria
               </a>
             </div>
@@ -322,7 +323,7 @@ publicPages.get('/archive', async (c) => {
       content={c.get('content')}
       title="Past Opportunities | Luminous Agents"
       description="Selected past opportunities, where approved for public display."
-      canonicalPath="/archive"
+      canonicalPath={routeHref(c.get('content').routes, 'archive')}
     >
       <section class="page-hero">
         <div class="container">
@@ -336,7 +337,7 @@ publicPages.get('/archive', async (c) => {
           {items.length ? (
             <div class="opportunity-grid opportunity-grid-wide">
               {items.map((item) => (
-                <OpportunityCard item={item} variant="archive" />
+                <OpportunityCard item={item} variant="archive" detailBase={routeHref(c.get('content').routes, 'detail')} />
               ))}
             </div>
           ) : (

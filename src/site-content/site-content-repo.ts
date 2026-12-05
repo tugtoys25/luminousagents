@@ -32,6 +32,12 @@ export async function loadAllStored(db: D1Database): Promise<{ customised: strin
   return { customised: ((marks?.results ?? []) as Array<{ collection: string }>).map((m) => m.collection), items };
 }
 
+/** The stored page addresses, or null while the built-in addresses apply. Read on every public request, so it is a single query. */
+export async function loadRouteRow(db: D1Database): Promise<Row | null> {
+  const row = await db.prepare(`${SELECT} WHERE collection = 'routes' ORDER BY sort_order, created_at LIMIT 1`).first<ItemRow>();
+  return (row ? toItem(row) : null)?.data ?? null;
+}
+
 export async function isCustomised(db: D1Database, collection: string): Promise<boolean> {
   const row = await db.prepare('SELECT 1 AS x FROM site_content_collections WHERE collection = ?').bind(collection).first();
   return row !== null;

@@ -38,7 +38,8 @@ import { listSettings } from './admin/repos/settings-repo';
 import { findPublicMediaAsset } from './admin/repos/media-repo';
 import { BRAND } from './brand/defaults';
 import { withSharedFooter } from './web/shared-footer';
-import { notFoundPage } from './web/pages/not-found';
+import { pageOrNotFound } from './web/pages/not-found';
+import { withRoutes } from './web/route-rewrite';
 import { mountSuperApi } from './super-api/mount';
 import { withInlineQueue } from './operations/inline-queue';
 
@@ -337,7 +338,6 @@ app.use('*', async (c, next) => {
     /* site remains available if optional customisation is not yet migrated */
   }
 });
-
 app.route('/', turnstileConfigRoutes);
 app.route('/', brandingRoutes);
 app.route('/', mfaRoutes);
@@ -349,7 +349,7 @@ app.route('/', sellerRoutes);
 app.route('/', buyerRoutes);
 app.route('/dashboard', adminRoutes);
 
-app.notFound(async (c) => (await notFoundPage(c.env, c.req.raw)) ?? c.json({ error: { code: 'NOT_FOUND', message: 'Not found.' } }, 404));
+app.notFound(async (c) => (await pageOrNotFound(c.env, c.req.raw)) ?? c.json({ error: { code: 'NOT_FOUND', message: 'Not found.' } }, 404));
 
 app.onError((error, c) => {
   const safe = toSafeErrorResponse(error, c.get('requestId'));
@@ -368,7 +368,7 @@ app.onError((error, c) => {
 
 export default {
   fetch: (request: Request, env: Env, ctx: ExecutionContext) =>
-    withAds(request, env, ctx, () => app.fetch(request, withInlineQueue(env, ctx), ctx)),
+    withRoutes(request, env, (req) => withAds(req, env, ctx, () => app.fetch(req, withInlineQueue(env, ctx), ctx))),
   queue: consumeNotifications,
   async scheduled(_controller: ScheduledController, rawEnv: Env, ctx: ExecutionContext) {
     const env = withInlineQueue(rawEnv, ctx);

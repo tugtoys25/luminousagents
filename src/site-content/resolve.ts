@@ -1,6 +1,7 @@
 import { COLLECTIONS, getCollection } from './registry';
 import type { CollectionDef, NavItem, Row, SiteContent, StoredItem } from './types';
 import { safeUrl } from './fields';
+import { followRoutes, resolveRouteMap, type RouteMap } from './routes';
 
 export interface Stored {
   customised: readonly string[];
@@ -41,6 +42,17 @@ export function cleanNav(rows: Row[]): NavItem[] {
   return out;
 }
 
+/** Points internal links in the given fields at the new address of any built-in page that has been moved. */
+const followFields = (row: Row, fields: readonly string[], routes: RouteMap): Row => {
+  const out: Row = { ...row };
+  for (const field of fields) {
+    const value = out[field];
+    if (typeof value === 'string') out[field] = followRoutes(value, routes);
+  }
+  return out;
+};
+const followNav = (items: NavItem[], routes: RouteMap): NavItem[] => items.map((item) => ({ ...item, url: followRoutes(item.url, routes) }));
+
 /** Builds everything the public pages read. Pure: no I/O, so it is trivially testable. */
 export function resolveSiteContent(stored: Stored): SiteContent {
   const def = (key: string): CollectionDef => {
@@ -48,23 +60,25 @@ export function resolveSiteContent(stored: Stored): SiteContent {
     if (!found) throw new Error(`Unknown content collection ${key}`);
     return found;
   };
+  const routes = resolveRouteMap(singleton(def('routes'), stored));
   return {
     theme: singleton(def('theme'), stored),
-    hero: singleton(def('hero'), stored),
+    hero: followFields(singleton(def('hero'), stored), ['primaryUrl', 'secondaryUrl'], routes),
     copy: singleton(def('copy'), stored),
     footer: singleton(def('footer'), stored),
     seo: singleton(def('seo'), stored),
-    notFound: singleton(def('not_found'), stored),
+    notFound: followFields(singleton(def('not_found'), stored), ['primaryUrl', 'secondaryUrl'], routes),
     trust: list('trust', stored),
     stats: list('stats', stored),
-    services: list('services', stored),
+    services: list('services', stored).map((row) => followFields(row, ['url'], routes)),
     offices: list('offices', stored),
     markets: list('markets', stored),
     faqs: list('faqs', stored),
-    navHeader: cleanNav(list('nav_header', stored)),
-    navFooterExplore: cleanNav(list('nav_footer_explore', stored)),
-    navFooterInfo: cleanNav(list('nav_footer_info', stored)),
+    navHeader: followNav(cleanNav(list('nav_header', stored)), routes),
+    navFooterExplore: followNav(cleanNav(list('nav_footer_explore', stored)), routes),
+    navFooterInfo: followNav(cleanNav(list('nav_footer_info', stored)), routes),
     homeSections: list('home_sections', stored),
+    routes,
     customised: COLLECTIONS.filter((c) => stored.customised.includes(c.key)).map((c) => c.key),
   };
 }

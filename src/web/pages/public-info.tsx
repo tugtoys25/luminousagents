@@ -7,6 +7,7 @@ import { text } from '../components/escape';
 import { servicesLd, webPageLd } from '../seo';
 import type { PublicApp } from './public-shared';
 import { SITE_URL } from './public-shared';
+import { effectivePath, routeHref } from '../../site-content/routes';
 
 const publicPages = new Hono<PublicApp>();
 
@@ -32,11 +33,11 @@ publicPages.get('/contact', (c) => {
       content={c.get('content')}
       title="Contact Our Team | Luminous Agents"
       description="Contact the Luminous Agents team about casino and hospitality investment opportunities."
-      canonicalPath="/contact"
+      canonicalPath={routeHref(c.get('content').routes, 'contact')}
       jsonLd={[
         webPageLd(
           (c.env.PUBLIC_BASE_URL || SITE_URL).replace(/\/$/, ''),
-          '/contact',
+          routeHref(c.get('content').routes, 'contact'),
           'Contact Luminous Agents',
           'Contact the Luminous Agents team about casino and hospitality investment opportunities.',
           'ContactPage',
@@ -194,7 +195,7 @@ publicPages.get('/staff-access', (c) =>
             your request on. If you are a buyer or investor, register a buyer account instead.
           </p>
           <div class="hero-actions">
-            <a class="button button-dark" href="/contact">
+            <a class="button button-dark" href={routeHref(c.get('content').routes, 'contact')}>
               Contact our team
             </a>
             <a class="text-link" href="/register">
@@ -222,7 +223,7 @@ for (const [path, title, description, heading, copy] of STATIC_PAGES) {
           content={c.get('content')}
           title={`${override.seoTitle || override.title} | Luminous Agents`}
           description={override.seoDescription || override.description || description}
-          canonicalPath={path}
+          canonicalPath={effectivePath(c.get('content').routes, path)}
         >
           <section class="page-hero">
             <div class="container">
@@ -236,7 +237,7 @@ for (const [path, title, description, heading, copy] of STATIC_PAGES) {
               {paragraphs.map((part) => (
                 <p style="white-space:pre-line">{part}</p>
               ))}
-              <a class="button button-dark" href="/contact">
+              <a class="button button-dark" href={routeHref(c.get('content').routes, 'contact')}>
                 Contact our team
               </a>
             </div>
@@ -251,11 +252,11 @@ for (const [path, title, description, heading, copy] of STATIC_PAGES) {
         content={c.get('content')}
         title={`${title} | Luminous Agents`}
         description={description}
-        canonicalPath={path}
+        canonicalPath={effectivePath(c.get('content').routes, path)}
         jsonLd={[
           webPageLd(
             (c.env.PUBLIC_BASE_URL || SITE_URL).replace(/\/$/, ''),
-            path,
+            effectivePath(c.get('content').routes, path),
             title,
             description,
             path === '/about' ? 'AboutPage' : 'WebPage',
@@ -308,7 +309,7 @@ for (const [path, title, description, heading, copy] of STATIC_PAGES) {
                 </p>
               </>
             )}
-            <a class="button button-dark" href="/contact">
+            <a class="button button-dark" href={routeHref(c.get('content').routes, 'contact')}>
               Contact our team
             </a>
           </div>
