@@ -2,9 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { COLLECTIONS } from '../../src/site-content/registry';
 import { validateItem } from '../../src/site-content/validate';
 import { optionsToText, parseOptions, wordingFor } from '../../src/site-content/wording';
+import { BUYER_AREA_WORDING } from '../../src/site-content/wording-buyer';
 import { CONTACT_WORDING } from '../../src/site-content/wording-contact';
 import { DETAIL_WORDING } from '../../src/site-content/wording-detail';
 import { LISTINGS_TYPE_OPTIONS, LISTINGS_WORDING } from '../../src/site-content/wording-lists';
+import { PORTAL_WORDING } from '../../src/site-content/wording-portal';
 import { SELL_OPTIONS, SELL_WORDING } from '../../src/site-content/wording-sell';
 
 const PAGES = [
@@ -12,6 +14,8 @@ const PAGES = [
   ['detail_page', DETAIL_WORDING],
   ['sell_page', SELL_WORDING],
   ['contact_page', CONTACT_WORDING],
+  ['portal_pages', PORTAL_WORDING],
+  ['buyer_area', BUYER_AREA_WORDING],
 ] as const;
 
 describe('editable page wording', () => {

@@ -71,6 +71,8 @@ export interface SiteContent {
   detailPage: Row;
   sellPage: Row;
   contactPage: Row;
+  portalPages: Row;
+  buyerArea: Row;
   /** Collection keys the staff have customised (a collection not listed here is showing built-in content). */
   customised: string[];
 }
