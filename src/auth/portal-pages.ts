@@ -7,6 +7,9 @@ import {
   countStaff,
   countUnconfiguredStaff,
 } from './portal-repo';
+import { loadSiteContent } from '../site-content/load';
+import { parseOptions, wordingFor } from '../site-content/wording';
+import { FOCUS_OPTIONS, PORTAL_WORDING, type PortalKey } from '../site-content/wording-portal';
 
 const portal = new Hono<App>();
 
@@ -18,25 +21,35 @@ function page(
   intro: string,
   form: string,
   links: string,
-  storyTitle = 'A considered approach to <em>exceptional assets.</em>',
+  storyTitle = '%%WE:storyDefault%%',
   status = 200 as 200 | 410 | 503,
 ) {
-  const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><meta name="robots" content="noindex"><title>${escape(title)} · Luminous Agents</title><link rel="stylesheet" href="/static/css/portal.css"></head><body><main class="shell"><aside class="story"><div><div class="brand"><span class="mark">L</span><span>LUMINOUS AGENTS<br><small class="brand-subtitle">INTERNATIONAL BROKERAGE</small></span></div><h1>${storyTitle}</h1><p>Private access for qualified buyers and a carefully controlled workspace for the team behind each opportunity.</p></div><div class="story-foot">CONFIDENTIAL BY DESIGN · ACCESS IS ROLE-BASED</div></aside><section class="panel"><span class="eyebrow">${escape(title.toUpperCase())}</span><h2>${escape(heading)}</h2><p class="muted">${escape(intro)}</p>${form}<div class="links">${links}</div><p class="fine">Never share your password or confidential deal materials by email. Luminous Agents will never ask for your password. All opportunities remain subject to verification and appropriate due diligence.</p></section></main></body></html>`;
+  const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><meta name="robots" content="noindex"><title>${escape(title)} · Luminous Agents</title><link rel="stylesheet" href="/static/css/portal.css"></head><body><main class="shell"><aside class="story"><div><div class="brand"><span class="mark">L</span><span>LUMINOUS AGENTS<br><small class="brand-subtitle">%%W:brandSubtitle%%</small></span></div><h1>${storyTitle}</h1><p>%%W:storyText%%</p></div><div class="story-foot">%%W:storyFoot%%</div></aside><section class="panel"><span class="eyebrow">${title.startsWith('%%W:') ? title.replace('%%W:', '%%WU:') : escape(title.toUpperCase())}</span><h2>${escape(heading)}</h2><p class="muted">${escape(intro)}</p>${form}<div class="links">${links}</div><p class="fine">%%W:finePrint%%</p></section></main></body></html>`;
   return { html, status };
 }
-const send = (c: Context<App>, p: ReturnType<typeof page>) => c.html(p.html, p.status);
+/** Fills the %%W:key%% markers of a page with the staff-editable wording (Site content > Pages). */
+const send = async (c: Context<App>, p: ReturnType<typeof page>) => {
+  const w = wordingFor<PortalKey>(PORTAL_WORDING, (await loadSiteContent(c.env)).portalPages);
+  const html = p.html.replace(/%%(W|WU|WE|WO):([A-Za-z]+)%%/g, (_all, mode: string, key: string) => {
+    if (mode === 'WO') return parseOptions(w('focusOptions'), FOCUS_OPTIONS).map(([value, label]) => `<option value="${escape(value)}">${escape(label)}</option>`).join('');
+    const text = w(key as PortalKey);
+    if (mode === 'WU') return escape(text.toUpperCase());
+    return mode === 'WE' ? escape(text).replace(/\*([^*]+)\*/g, '<em>$1</em>') : escape(text);
+  });
+  return c.html(html, p.status);
+};
 
 const field = (id: string, label: string, attrs: string) =>
   `<div class="field"><label for="${id}">${label}</label><input id="${id}" ${attrs}></div>`;
-const emailField = (label = 'Email') =>
+const emailField = (label = '%%W:labelEmail%%') =>
   field('email', label, 'name="email" type="email" autocomplete="email" maxlength="254" required');
 const currentPasswordField = () =>
   field(
     'password',
-    'Password',
+    '%%W:labelPassword%%',
     'name="password" type="password" autocomplete="current-password" maxlength="200" required',
   );
-const newPasswordFields = (name = 'password', label = 'Password') =>
+const newPasswordFields = (name = 'password', label = '%%W:labelPassword%%') =>
   field(
     name,
     label,
@@ -44,14 +57,14 @@ const newPasswordFields = (name = 'password', label = 'Password') =>
   ) +
   field(
     'confirm',
-    'Confirm password',
+    '%%W:labelConfirmPassword%%',
     'name="confirmPassword" type="password" autocomplete="new-password" minlength="12" maxlength="200" required',
   ) +
-  '<p id="pw-hint" class="fine">At least 12 characters, with letters and numbers.</p>';
+  '<p id="pw-hint" class="fine">%%W:hintPassword%%</p>';
 const optionalPasswordFields = () =>
-  field('password', 'Password (optional — leave blank to use email codes)', 'name="password" type="password" autocomplete="new-password" minlength="12" maxlength="200" aria-describedby="pw-hint"') +
-  field('confirm', 'Confirm password (if setting one)', 'name="confirmPassword" type="password" autocomplete="new-password" minlength="12" maxlength="200"') +
-  '<p id="pw-hint" class="fine">You may leave both password fields blank and sign in using a one-time code sent to your email.</p>';
+  field('password', '%%W:labelPasswordOptional%%', 'name="password" type="password" autocomplete="new-password" minlength="12" maxlength="200" aria-describedby="pw-hint"') +
+  field('confirm', '%%W:labelConfirmOptional%%', 'name="confirmPassword" type="password" autocomplete="new-password" minlength="12" maxlength="200"') +
+  '<p id="pw-hint" class="fine">%%W:hintPasswordOptional%%</p>';
 // Forms whose endpoint is Turnstile-protected server-side (see security/turnstile.ts).
 const TURNSTILE_FORM_ENDPOINTS = new Set<string>([
   '/api/admin/auth/login',
@@ -196,12 +209,12 @@ portal.get('/register', (c) =>
   send(
     c,
     page(
-      'Buyer registration',
-      'Your next opportunity starts here.',
-      'Create a buyer account. New accounts require team approval before sign-in and confidential access are enabled.',
-      `${formTag('buyer-register', '/api/buyer/register')}${field('name', 'Full name', 'name="displayName" autocomplete="name" minlength="2" maxlength="120" required')}${emailField('Business email')}${optionalPasswordFields()}${field('company', 'Company', 'name="companyName" autocomplete="organization" maxlength="160"')}${field('role', 'Role / title', 'name="roleTitle" maxlength="120"')}<div class="field"><label for="interest">Investment focus</label><select id="interest" name="investmentFocus"><option value="casino-hotel">Casino &amp; hotel</option><option value="casino">Casino</option><option value="hotel">Hotel / hospitality</option><option value="resort">Resort / destination</option><option value="other">Other</option></select></div><div class="field"><label class="consent-row"><input class="consent-checkbox" type="checkbox" name="consent" required> I have read the <a href="/legal/privacy">privacy notice</a> and agree that the team may use these details to review my registration.</label></div>${formEnd('Submit registration')}`,
-      '<a href="/account">Buyer sign in</a><a href="/">Public website</a>',
-      'Access to the right information, <em>at the right time.</em>',
+      '%%W:regTitle%%',
+      '%%W:regHeading%%',
+      '%%W:regIntro%%',
+      `${formTag('buyer-register', '/api/buyer/register')}${field('name', '%%W:labelFullName%%', 'name="displayName" autocomplete="name" minlength="2" maxlength="120" required')}${emailField('%%W:labelBusinessEmail%%')}${optionalPasswordFields()}${field('company', '%%W:labelCompany%%', 'name="companyName" autocomplete="organization" maxlength="160"')}${field('role', '%%W:labelRole%%', 'name="roleTitle" maxlength="120"')}<div class="field"><label for="interest">%%W:labelFocus%%</label><select id="interest" name="investmentFocus">%%WO:focusOptions%%</select></div><div class="field"><label class="consent-row"><input class="consent-checkbox" type="checkbox" name="consent" required> %%W:consentBefore%% <a href="/legal/privacy">%%W:consentLink%%</a> %%W:consentAfter%%</label></div>${formEnd('%%W:regButton%%')}`,
+      '<a href="/account">%%W:linkBuyerSignIn%%</a><a href="/">%%W:linkPublicSite%%</a>',
+      '%%WE:storyRegister%%',
     ),
   ),
 );
@@ -209,11 +222,11 @@ portal.get('/forgot-password', (c) =>
   send(
     c,
     page(
-      'Reset password',
-      'Forgot your password?',
-      'Enter your email. If it matches an active buyer account we will send a reset link.',
-      `${formTag('buyer-forgot', '/api/buyer/auth/forgot-password')}${emailField('Email')}${formEnd('Send reset link')}`,
-      '<a href="/account">Back to sign in</a><a href="/">Public website</a>',
+      '%%W:forgotTitle%%',
+      '%%W:forgotHeading%%',
+      '%%W:forgotIntro%%',
+      `${formTag('buyer-forgot', '/api/buyer/auth/forgot-password')}${emailField()}${formEnd('%%W:forgotButton%%')}`,
+      '<a href="/account">%%W:linkBackSignIn%%</a><a href="/">%%W:linkPublicSite%%</a>',
     ),
   ),
 );
@@ -221,11 +234,11 @@ portal.get('/reset-password', (c) =>
   send(
     c,
     page(
-      'Choose a password',
-      'Set a new password.',
-      'Choose a strong password. All existing sessions will be signed out.',
-      `${formTag('buyer-reset', '/api/buyer/auth/reset-password', 'data-token-from-query data-success-redirect="/account"')}${newPasswordFields('password', 'New password')}${formEnd('Save new password')}`,
-      '<a href="/account">Back to sign in</a><a href="/">Public website</a>',
+      '%%W:resetTitle%%',
+      '%%W:resetHeading%%',
+      '%%W:resetIntro%%',
+      `${formTag('buyer-reset', '/api/buyer/auth/reset-password', 'data-token-from-query data-success-redirect="/account"')}${newPasswordFields('password', '%%W:labelNewPassword%%')}${formEnd('%%W:resetButton%%')}`,
+      '<a href="/account">%%W:linkBackSignIn%%</a><a href="/">%%W:linkPublicSite%%</a>',
     ),
   ),
 );
@@ -236,11 +249,11 @@ portal.get('/account/change-password', async (c) => {
   return send(
     c,
     page(
-      hasPassword ? 'Change password' : 'Set a password',
-      hasPassword ? 'Change your password.' : 'Add a password to your account.',
-      hasPassword ? 'Enter your current password, then choose a new one. Other sessions will be signed out.' : 'You signed in with an email code. You can add a password now or continue using email codes.',
-      hasPassword ? `${formTag('buyer-change', '/api/buyer/auth/change-password', 'data-success-redirect="/account"')}${field('current', 'Current password', 'name="currentPassword" type="password" autocomplete="current-password" maxlength="200" required')}${newPasswordFields('newPassword', 'New password')}${formEnd('Change password')}` : `${formTag('buyer-set-password', '/api/buyer/auth/set-password', 'data-success-redirect="/account"')}${newPasswordFields('password', 'New password')}${formEnd('Set password')}`,
-      '<a href="/account">Back to account</a><a href="/">Public website</a>',
+      hasPassword ? '%%W:changeTitle%%' : '%%W:setTitle%%',
+      hasPassword ? '%%W:changeHeading%%' : '%%W:setHeading%%',
+      hasPassword ? '%%W:changeIntro%%' : '%%W:setIntro%%',
+      hasPassword ? `${formTag('buyer-change', '/api/buyer/auth/change-password', 'data-success-redirect="/account"')}${field('current', '%%W:labelCurrentPassword%%', 'name="currentPassword" type="password" autocomplete="current-password" maxlength="200" required')}${newPasswordFields('newPassword', '%%W:labelNewPassword%%')}${formEnd('%%W:changeButton%%')}` : `${formTag('buyer-set-password', '/api/buyer/auth/set-password', 'data-success-redirect="/account"')}${newPasswordFields('password', '%%W:labelNewPassword%%')}${formEnd('%%W:setButton%%')}`,
+      '<a href="/account">%%W:linkBackAccount%%</a><a href="/">%%W:linkPublicSite%%</a>',
     ),
   );
 });

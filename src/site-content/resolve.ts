@@ -83,6 +83,8 @@ export function resolveSiteContent(stored: Stored): SiteContent {
     detailPage: singleton(def('detail_page'), stored),
     sellPage: singleton(def('sell_page'), stored),
     contactPage: singleton(def('contact_page'), stored),
+    portalPages: singleton(def('portal_pages'), stored),
+    buyerArea: singleton(def('buyer_area'), stored),
     customised: COLLECTIONS.filter((c) => stored.customised.includes(c.key)).map((c) => c.key),
   };
 }
