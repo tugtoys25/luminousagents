@@ -7,8 +7,8 @@ import { resetCollection, seedCollection } from '../../src/site-content/site-con
 const ts = '2026-12-05T10:00:00.000Z';
 const edit = (collection: string, data: Record<string, string>) =>
   seedCollection(env.DB, collection, [{ id: `${collection}-1`, sortOrder: 0, enabled: true, data }], 'portal-staff', ts);
-const get = async (router: { request: (path: string, init?: RequestInit, env?: unknown) => Response | Promise<Response> }, path: string) =>
-  (await router.request(path, undefined, env)).text();
+const portalHtml = async (path: string) => (await portal.request(path, undefined, env)).text();
+const buyersHtml = async (path: string) => (await buyers.request(path, undefined, env)).text();
 
 beforeAll(async () => {
   await env.DB.prepare(
@@ -23,7 +23,7 @@ afterEach(async () => {
 
 describe('registration and password pages', () => {
   it('show the built-in wording until someone edits it', async () => {
-    const html = await get(portal, '/register');
+    const html = await portalHtml('/register');
     expect(html).toContain('Your next opportunity starts here.');
     expect(html).toContain('BUYER REGISTRATION');
     expect(html).toContain('<h1>Access to the right information, <em>at the right time.</em></h1>');
@@ -31,8 +31,8 @@ describe('registration and password pages', () => {
     expect(html).toContain('<option value="casino-hotel">Casino &amp; hotel</option>');
     expect(html).toContain('I have read the <a href="/legal/privacy">privacy notice</a> and agree');
     expect(html).not.toContain('%%');
-    expect(await get(portal, '/forgot-password')).toContain('Send reset link');
-    expect(await get(portal, '/reset-password')).toContain('At least 12 characters, with letters and numbers.');
+    expect(await portalHtml('/forgot-password')).toContain('Send reset link');
+    expect(await portalHtml('/reset-password')).toContain('At least 12 characters, with letters and numbers.');
   });
 
   it('use edited wording, escape it, and only accept known choices', async () => {
@@ -43,7 +43,7 @@ describe('registration and password pages', () => {
       focusOptions: 'other | Anything\ncasino | Gaming\nbogus | Nope',
       regTitle: 'Yacht buyer registration',
     });
-    const html = await get(portal, '/register');
+    const html = await portalHtml('/register');
     expect(html).toContain('Your next yacht starts here.');
     expect(html).toContain('<h1>Find the <em>right</em> yacht</h1>');
     expect(html).toContain('YACHT BUYER REGISTRATION');
@@ -57,13 +57,13 @@ describe('registration and password pages', () => {
 
 describe('buyer sign-in and workspace', () => {
   it('show the built-in wording, and the edited wording once it is changed', async () => {
-    const before = await get(buyers, '/account');
+    const before = await buyersHtml('/account');
     expect(before).toContain('Your private<br><em>acquisition desk.</em>');
     expect(before).toContain('NDA &amp; access');
     expect(before).toContain('placeholder="United Kingdom, Spain, Europe"');
     expect(before).not.toContain('${');
     await edit('buyer_area', { gateHeading1: 'Your private', gateHeading2: 'yacht desk.', navNda: 'Agreements', gateIntro: 'Say <hi>' });
-    const after = await get(buyers, '/account');
+    const after = await buyersHtml('/account');
     expect(after).toContain('Your private<br><em>yacht desk.</em>');
     expect(after).toContain('>Agreements<');
     expect(after).toContain('Say &lt;hi&gt;');
